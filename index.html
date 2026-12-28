@@ -24,6 +24,22 @@
         if (acc && acc !== 'teal') {
           document.documentElement.setAttribute('data-accent', acc);
         }
+        var rad = localStorage.getItem('arc-radius');
+        if (rad && rad !== 'rounded') {
+          document.documentElement.setAttribute('data-radius', rad);
+        }
+        var surf = localStorage.getItem('arc-surface');
+        if (surf && surf !== 'glass') {
+          document.documentElement.setAttribute('data-surface', surf);
+        }
+        var fs = localStorage.getItem('arc-font-scale');
+        if (fs && fs !== 'standard') {
+          document.documentElement.setAttribute('data-font-scale', fs);
+        }
+        var den = localStorage.getItem('arc-density');
+        if (den && den !== 'comfortable') {
+          document.documentElement.setAttribute('data-density', den);
+        }
       } catch (e) {}
     </script>
   </head>

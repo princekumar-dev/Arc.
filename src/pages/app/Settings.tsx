@@ -3,9 +3,9 @@ import {
   Bell,
   Bot,
   Database,
-  GraduationCap,
   Palette,
   User,
+  Workflow,
 } from 'lucide-react'
 import {
   Button,
@@ -16,13 +16,22 @@ import {
   Pill,
   StatusBadge,
 } from '../../components/ui'
-import { subjects, user } from '../../lib/data'
+import { useToast } from '../../components/Toast'
+import { arcApi } from '../../lib/api'
+import { user as fallbackUser } from '../../lib/data'
+
+const workflowCategories = [
+  { id: 'research', label: 'Research', defaultChecked: true },
+  { id: 'monitoring', label: 'Monitoring', defaultChecked: true },
+  { id: 'reporting', label: 'Reporting', defaultChecked: false },
+  { id: 'automation', label: 'Automation', defaultChecked: false },
+]
 
 /* ── Section rail ──────────────────────────────────────────── */
 
 const sections = [
   { id: 'account', label: 'Account', icon: User },
-  { id: 'learning', label: 'Workflows', icon: GraduationCap },
+  { id: 'learning', label: 'Workflows', icon: Workflow },
   { id: 'agent', label: 'Agent', icon: Bot },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -91,7 +100,105 @@ export default function Settings() {
     document.title = 'Settings — Arc'
   }, [])
 
+  const toast = useToast()
   const [active, setActive] = useState<SectionId>('account')
+  const [profile, setProfile] = useState<{
+    fullName: string
+    email: string
+    initials: string
+    timezone: string
+    memberSince: string
+    level: string
+  }>(() => {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem('arc-user') || 'null')
+      if (raw?.fullName) {
+        return {
+          fullName: raw.fullName,
+          email: raw.email || '',
+          initials:
+            raw.initials ||
+            raw.fullName
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((p: string) => p[0]?.toUpperCase() || '')
+              .join(''),
+          timezone: raw.timezone || 'Asia/Kolkata (GMT+5:30)',
+          memberSince: raw.memberSince || 'December 2026',
+          level: raw.level || 'Workspace owner',
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return {
+      fullName: fallbackUser.fullName,
+      email: fallbackUser.email,
+      initials: fallbackUser.initials,
+      timezone: fallbackUser.timezone,
+      memberSince: fallbackUser.memberSince,
+      level: 'Workspace owner',
+    }
+  })
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    arcApi.settings
+      .get()
+      .then((res) => {
+        const u = (res as { user?: Partial<typeof profile> })?.user
+        if (u?.fullName) {
+          setProfile((prev) => ({
+            ...prev,
+            fullName: u.fullName || prev.fullName,
+            email: u.email || prev.email,
+            initials: u.initials || prev.initials,
+            timezone: u.timezone || prev.timezone,
+            memberSince: u.memberSince || prev.memberSince,
+            level: 'Workspace owner',
+          }))
+        }
+      })
+      .catch(() => {
+        // silent fallback
+      })
+  }, [])
+
+  async function saveAccount() {
+    setSaving(true)
+    try {
+      const nextInitials = profile.fullName
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() || '')
+        .join('') || profile.initials
+      const res = (await arcApi.settings.update({
+        fullName: profile.fullName.trim(),
+        timezone: profile.timezone.trim(),
+      })) as { user?: Record<string, unknown> }
+      const updated = {
+        ...profile,
+        initials: nextInitials,
+        ...(res?.user || {}),
+      }
+      setProfile((prev) => ({ ...prev, initials: nextInitials }))
+      try {
+        window.localStorage.setItem('arc-user', JSON.stringify(updated))
+      } catch {
+        // ignore storage errors
+      }
+      setSaved(true)
+      toast.success({ title: 'Changes saved', message: 'Your account settings were updated in MongoDB.' })
+    } catch (err) {
+      toast.error({
+        title: 'Save failed',
+        message: err instanceof Error ? err.message : 'Could not save account settings.',
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
 
   type AccentKey = 'teal' | 'cobalt' | 'sage' | 'indigo' | 'dusk' | 'dune'
   const [accentKey, setAccentKey] = useState<AccentKey>(() => {
@@ -116,8 +223,72 @@ export default function Settings() {
       ? 'dark'
       : 'light',
   )
-  const [density, setDensity] = useState<'comfortable' | 'compact'>('comfortable')
+  const [density, setDensity] = useState<'comfortable' | 'compact'>(() => {
+    try {
+      return window.localStorage.getItem('arc-density') === 'compact' ? 'compact' : 'comfortable'
+    } catch {
+      return 'comfortable'
+    }
+  })
+  const [radius, setRadius] = useState<'crisp' | 'rounded' | 'soft'>(() => {
+    try {
+      const saved = window.localStorage.getItem('arc-radius')
+      if (saved === 'crisp' || saved === 'soft') return saved
+    } catch {
+      // ignore storage errors
+    }
+    return 'rounded'
+  })
+  const [surfaceStyle, setSurfaceStyle] = useState<'glass' | 'solid'>(() => {
+    try {
+      return window.localStorage.getItem('arc-surface') === 'solid' ? 'solid' : 'glass'
+    } catch {
+      return 'glass'
+    }
+  })
+  const [fontScale, setFontScale] = useState<'compact' | 'standard' | 'large'>(() => {
+    try {
+      const saved = window.localStorage.getItem('arc-font-scale')
+      if (saved === 'compact' || saved === 'large') return saved
+    } catch {
+      // ignore storage errors
+    }
+    return 'standard'
+  })
   const [fluidMotion, setFluidMotion] = useState(true)
+
+  function chooseRadius(next: 'crisp' | 'rounded' | 'soft') {
+    setRadius(next)
+    if (next === 'rounded') document.documentElement.removeAttribute('data-radius')
+    else document.documentElement.setAttribute('data-radius', next)
+    try {
+      window.localStorage.setItem('arc-radius', next)
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function chooseSurface(next: 'glass' | 'solid') {
+    setSurfaceStyle(next)
+    if (next === 'glass') document.documentElement.removeAttribute('data-surface')
+    else document.documentElement.setAttribute('data-surface', next)
+    try {
+      window.localStorage.setItem('arc-surface', next)
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function chooseFontScale(next: 'compact' | 'standard' | 'large') {
+    setFontScale(next)
+    if (next === 'standard') document.documentElement.removeAttribute('data-font-scale')
+    else document.documentElement.setAttribute('data-font-scale', next)
+    try {
+      window.localStorage.setItem('arc-font-scale', next)
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const palettes = [
     {
@@ -245,7 +416,6 @@ export default function Settings() {
       <PageHeader
         title="Settings"
         description="Your account, workflow defaults, appearance, and autonomous agent behavior."
-        action={<Pill tone="neutral">Frontend demo</Pill>}
       />
 
 
@@ -291,12 +461,12 @@ export default function Settings() {
                     className="num inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-[17px] font-semibold text-on-primary"
                     aria-hidden="true"
                   >
-                    {user.initials}
+                    {profile.initials}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[15px] font-semibold text-ink">{user.fullName}</p>
+                    <p className="text-[15px] font-semibold text-ink">{profile.fullName}</p>
                     <p className="text-[13.5px] text-muted">
-                      {user.level} · member since {user.memberSince}
+                      {profile.level} · member since {profile.memberSince}
                     </p>
                   </div>
                 </div>
@@ -305,31 +475,40 @@ export default function Settings() {
                   <Field
                     label="Full name"
                     name="fullName"
-                    defaultValue={user.fullName}
+                    value={profile.fullName}
+                    onChange={(e) => {
+                      setSaved(false)
+                      setProfile((prev) => ({ ...prev, fullName: e.target.value }))
+                    }}
                     autoComplete="name"
                   />
                   <Field
                     label="Email address"
                     type="email"
                     name="email"
-                    defaultValue={user.email}
+                    value={profile.email}
+                    disabled
                     autoComplete="email"
                   />
                   <Field
                     label="Time zone"
                     name="timezone"
-                    defaultValue={user.timezone}
-                    hint="Session times and reminders use this zone."
+                    value={profile.timezone}
+                    onChange={(e) => {
+                      setSaved(false)
+                      setProfile((prev) => ({ ...prev, timezone: e.target.value }))
+                    }}
+                    hint="Scheduled tasks and reminders use this zone."
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-                  <Button variant="primary" onClick={() => setSaved(true)}>
-                    Save changes
+                  <Button variant="primary" disabled={saving} onClick={() => void saveAccount()}>
+                    {saving ? 'Saving…' : 'Save changes'}
                   </Button>
-                  {saved ? <Pill tone="success">Changes saved</Pill> : null}
+                  {saved ? <Pill tone="success">Saved to MongoDB</Pill> : null}
                   <span className="text-[13px] text-muted">
-                    Demo build — nothing is written to a server.
+                    Changes are persisted to your account preferences.
                   </span>
                 </div>
               </div>
@@ -345,10 +524,10 @@ export default function Settings() {
               <div className="space-y-6 border-t border-line p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
-                    label="Daily study goal (minutes)"
+                    label="Daily execution budget (minutes)"
                     type="number"
                     name="goalMinutes"
-                    defaultValue={user.dailyMinutes}
+                    defaultValue={fallbackUser.dailyMinutes}
                     min={15}
                     max={240}
                     step={5}
@@ -356,7 +535,7 @@ export default function Settings() {
                   />
                   <label className="block">
                     <span className="mb-1.5 block text-[13.5px] font-semibold text-ink">
-                      Study reminder time
+                      Default schedule window
                     </span>
                     <select
                       name="reminderTime"
@@ -369,40 +548,40 @@ export default function Settings() {
                       <option value="21:00">21:00 · night</option>
                     </select>
                     <span className="mt-1.5 block text-[13px] text-muted">
-                      Shown in {user.timezone}.
+                      Shown in {profile.timezone}.
                     </span>
                   </label>
                 </div>
 
                 <fieldset>
                   <legend className="mb-2.5 text-[13.5px] font-semibold text-ink">
-                    Preferred subjects
+                    Default workflow categories
                   </legend>
                   <div className="flex flex-wrap gap-2">
-                    {subjects.map((s) => (
-                      <label key={s.id} className="cursor-pointer">
+                    {workflowCategories.map((c) => (
+                      <label key={c.id} className="cursor-pointer">
                         <input
                           type="checkbox"
-                          name="subjects"
-                          value={s.short}
-                          defaultChecked={s.short === 'DSA' || s.short === 'ML'}
+                          name="categories"
+                          value={c.id}
+                          defaultChecked={c.defaultChecked}
                           className="peer sr-only"
                         />
                         <span className="inline-flex items-center rounded-full border border-line bg-surface px-3.5 py-2 text-[13.5px] font-medium text-muted transition-colors duration-150 peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:text-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/30">
-                          {s.short}
+                          {c.label}
                         </span>
                       </label>
                     ))}
                   </div>
                   <span className="mt-2 block text-[13px] text-muted">
-                    The agent weights new sessions towards these.
+                    The scheduler prioritizes these categories when queuing new objectives.
                   </span>
                 </fieldset>
 
                 <div className="border-t border-line pt-1">
                   <Toggle
                     label="Focus mode"
-                    hint="Hides tutor suggestions and non-urgent alerts while a session is running."
+                    hint="Suppresses non-urgent alerts while background runs execute."
                     checked={focusMode}
                     onChange={setFocusMode}
                   />
@@ -659,7 +838,83 @@ export default function Settings() {
                   </div>
                 </div>
 
-                {/* 4. Fluid Motion */}
+                {/* 4. Corner Style */}
+                <div>
+                  <p className="num mb-2.5 text-[11px] uppercase tracking-[0.08em] text-muted">
+                    Corner style
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(['crisp', 'rounded', 'soft'] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => chooseRadius(r)}
+                        className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium capitalize transition-colors ${
+                          radius === r
+                            ? 'bg-ink text-surface'
+                            : 'border border-line bg-surface-elevated text-muted hover:border-line-strong hover:text-ink'
+                        }`}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 5. Card Surface */}
+                <div>
+                  <p className="num mb-2.5 text-[11px] uppercase tracking-[0.08em] text-muted">
+                    Card surface
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {([
+                      { id: 'glass', label: 'Frosted glass' },
+                      { id: 'solid', label: 'Solid flat' },
+                    ] as const).map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => chooseSurface(s.id)}
+                        className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
+                          surfaceStyle === s.id
+                            ? 'bg-ink text-surface'
+                            : 'border border-line bg-surface-elevated text-muted hover:border-line-strong hover:text-ink'
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 6. Font Scale */}
+                <div>
+                  <p className="num mb-2.5 text-[11px] uppercase tracking-[0.08em] text-muted">
+                    Text size
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {([
+                      { id: 'compact', label: 'Compact (94%)' },
+                      { id: 'standard', label: 'Standard (100%)' },
+                      { id: 'large', label: 'Large (106%)' },
+                    ] as const).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => chooseFontScale(f.id)}
+                        className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
+                          fontScale === f.id
+                            ? 'bg-ink text-surface'
+                            : 'border border-line bg-surface-elevated text-muted hover:border-line-strong hover:text-ink'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 7. Fluid Motion */}
                 <div className="border-t border-line pt-2">
                   <Toggle
                     label="Fluid theme wave"
@@ -674,18 +929,30 @@ export default function Settings() {
 
           {active === 'data' ? (
             <Card>
-              <CardHeader title="Data" subtitle="Where the numbers on this page come from" />
+              <CardHeader title="Data & Appearance" subtitle="Workspace persistence and local display preferences" />
               <div className="space-y-4 border-t border-line p-5">
-          
                 <p className="max-w-[70ch] text-[14px] leading-relaxed text-muted">
-                  Nothing on this page is sent anywhere — the demo runs entirely in your browser, so
-                  resetting only restores the local sample values.
+                  Account, objectives, execution state, approvals, and reports are stored in your MongoDB Atlas
+                  workspace. Local theme and display tuning preferences are saved in this browser.
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="secondary" onClick={() => setResetNote(true)}>
-                    Reset demo data
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      chooseRadius('rounded')
+                      chooseSurface('glass')
+                      chooseFontScale('standard')
+                      chooseDensity('comfortable')
+                      setResetNote(true)
+                      toast.info({
+                        title: 'Appearance reset',
+                        message: 'Display tuning restored to defaults.',
+                      })
+                    }}
+                  >
+                    Reset display tuning
                   </Button>
-                  {resetNote ? <Pill tone="neutral">Demo — nothing to reset</Pill> : null}
+                  {resetNote ? <Pill tone="success">Defaults restored</Pill> : null}
                 </div>
               </div>
             </Card>

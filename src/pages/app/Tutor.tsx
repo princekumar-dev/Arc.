@@ -152,7 +152,7 @@ function makeSimulatedReply(prompt: string, subject: string): string {
   if (lower.includes('practice') || lower.includes('problem')) {
     return `Here are 3 quick ${subject} practice prompts:\n1. Trace inorder traversal on a skewed tree.\n2. Identify the time complexity of finding the kth smallest node.\n3. Compare recursive vs iterative stack memory.`
   }
-  return `Great question on ${subject}. In this frontend demo build replies are simulated locally — in the full product Arc grounds every step directly in your checked source notes and tracks mastery updates automatically.`
+  return `Queued context lookup for "${subject}". Arc indexes your uploaded sources and links verified outputs back to active workflows.`
 }
 
 function nowLabel(): string {

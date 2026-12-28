@@ -700,3 +700,29 @@
   padding-top: 1rem;
   padding-bottom: 1rem;
 }
+
+/* Corner style tuning */
+[data-radius="crisp"] {
+  --radius-card: 10px;
+  --radius-control: 7px;
+}
+[data-radius="soft"] {
+  --radius-card: 22px;
+  --radius-control: 14px;
+}
+
+/* Card surface tuning */
+[data-surface="solid"] .nn-glass-card {
+  background: var(--color-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--shadow-card);
+}
+
+/* Font scale tuning */
+[data-font-scale="compact"] {
+  font-size: 94%;
+}
+[data-font-scale="large"] {
+  font-size: 106%;
+}
