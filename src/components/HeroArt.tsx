@@ -231,8 +231,8 @@ export function HeroArt({ className = '' }: { className?: string }) {
         </radialGradient>
 
         <radialGradient id="nn-core-fill" cx="35%" cy="28%" r="75%">
-          <stop offset="0%" stopColor="var(--color-primary-strong)" />
-          <stop offset="100%" stopColor="var(--color-ink)" />
+          <stop offset="0%" stopColor="var(--hero-core-a)" />
+          <stop offset="100%" stopColor="var(--hero-core-b)" />
         </radialGradient>
 
         <filter id="nn-card-elev" x="-25%" y="-25%" width="150%" height="160%">
@@ -639,7 +639,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           y="42"
           fontSize="13.5"
           fontWeight="600"
-          fill={isError ? '#8F1D1D' : '#101B1E'}
+          fill={isError ? '#E57373' : 'var(--color-ink)'}
           fontFamily="Inter Variable, Inter, system-ui, sans-serif"
         >
           {meta.execTitle}
@@ -840,7 +840,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           y="42"
           fontSize="13.5"
           fontWeight="600"
-          fill={isRejected ? '#8F1D1D' : '#101B1E'}
+          fill={isRejected ? '#E57373' : 'var(--color-ink)'}
           fontFamily="Inter Variable, Inter, system-ui, sans-serif"
         >
           {isApproved ? 'Report Submitted' : isRejected ? 'Action Blocked' : 'Submit Final Report'}
@@ -884,8 +884,9 @@ export function HeroArt({ className = '' }: { className?: string }) {
             width="80"
             height="24"
             rx="12"
-            fill={isRejected ? '#C23030' : '#FFFFFF'}
-            stroke={isRejected ? '#C23030' : '#D9B8B8'}
+            fill={isRejected ? '#C23030' : 'var(--color-surface-soft)'}
+            stroke={isRejected ? '#C23030' : 'var(--color-danger)'}
+            strokeOpacity={isRejected ? 1 : 0.4}
             style={{ transition: 'fill 300ms ease, stroke 300ms ease' }}
           />
           <text
@@ -894,7 +895,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
             textAnchor="middle"
             fontSize="10"
             fontWeight="600"
-            fill={isRejected ? '#FFFFFF' : '#9E2A2A'}
+            fill={isRejected ? '#FFFFFF' : 'var(--color-danger)'}
             fontFamily="Inter Variable, Inter, system-ui, sans-serif"
           >
             {isRejected ? 'Rejected' : 'Reject'}

@@ -189,7 +189,18 @@
 }
 
 .dark .nn-dot-grid {
-  background-image: radial-gradient(color-mix(in srgb, var(--color-primary) 14%, transparent) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-primary) 26%, transparent) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+}
+
+/* Theme-matched deep medallion tokens for HeroArt core */
+:root {
+  --hero-core-a: color-mix(in srgb, var(--color-primary-strong) 86%, #050809);
+  --hero-core-b: color-mix(in srgb, var(--color-ink) 92%, #000000);
+}
+.dark {
+  --hero-core-a: color-mix(in srgb, var(--color-primary) 22%, var(--color-surface-elevated));
+  --hero-core-b: color-mix(in srgb, var(--color-ground) 96%, #000000);
 }
 
 /* ── Motion ────────────────────────────────────────────────── */
