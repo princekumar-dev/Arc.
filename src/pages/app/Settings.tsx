@@ -146,7 +146,17 @@ export default function Settings() {
     arcApi.settings
       .get()
       .then((res) => {
-        const u = (res as { user?: Partial<typeof profile> })?.user
+        const u = (res as {
+          user?: Partial<typeof profile> & {
+            notifications?: {
+              briefing?: boolean
+              approvalAlerts?: boolean
+              weeklyReport?: boolean
+              failureAlerts?: boolean
+              quietHours?: boolean
+            }
+          }
+        })?.user
         if (u?.fullName) {
           setProfile((prev) => ({
             ...prev,
@@ -157,6 +167,21 @@ export default function Settings() {
             memberSince: u.memberSince || prev.memberSince,
             level: 'Workspace owner',
           }))
+        }
+        if (u?.notifications) {
+          if (typeof u.notifications.briefing === 'boolean') setBriefing(u.notifications.briefing)
+          if (typeof u.notifications.approvalAlerts === 'boolean') {
+            setApprovalAlerts(u.notifications.approvalAlerts)
+          }
+          if (typeof u.notifications.weeklyReport === 'boolean') {
+            setWeeklyReport(u.notifications.weeklyReport)
+          }
+          if (typeof u.notifications.failureAlerts === 'boolean') {
+            setFailureAlerts(u.notifications.failureAlerts)
+          }
+          if (typeof u.notifications.quietHours === 'boolean') {
+            setQuietHours(u.notifications.quietHours)
+          }
         }
       })
       .catch(() => {
@@ -407,6 +432,36 @@ export default function Settings() {
   const [briefing, setBriefing] = useState(true)
   const [approvalAlerts, setApprovalAlerts] = useState(true)
   const [weeklyReport, setWeeklyReport] = useState(false)
+  const [failureAlerts, setFailureAlerts] = useState(true)
+  const [quietHours, setQuietHours] = useState(false)
+
+  function updateNotification(
+    key: 'briefing' | 'approvalAlerts' | 'weeklyReport' | 'failureAlerts' | 'quietHours',
+    next: boolean,
+  ) {
+    const nextState = {
+      briefing,
+      approvalAlerts,
+      weeklyReport,
+      failureAlerts,
+      quietHours,
+      [key]: next,
+    }
+    if (key === 'briefing') setBriefing(next)
+    if (key === 'approvalAlerts') setApprovalAlerts(next)
+    if (key === 'weeklyReport') setWeeklyReport(next)
+    if (key === 'failureAlerts') setFailureAlerts(next)
+    if (key === 'quietHours') setQuietHours(next)
+
+    void arcApi.settings
+      .update({ notifications: nextState })
+      .then(() => {
+        toast.success({ title: 'Notification saved', message: 'Preference synced to MongoDB.' })
+      })
+      .catch(() => {
+        toast.error({ title: 'Save failed', message: 'Could not update notification preference.' })
+      })
+  }
 
   // Data
   const [resetNote, setResetNote] = useState(false)
@@ -705,26 +760,52 @@ export default function Settings() {
             <Card>
               <CardHeader
                 title="Notifications"
-                subtitle="What reaches you, and what stays in the app"
+                subtitle="Control alerts, failure monitoring, quiet hours, and automated digests."
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      toast.info({
+                        title: 'Test notification',
+                        message: 'Alerts are working — approval gates and failure alerts will appear like this.',
+                      })
+                    }
+                  >
+                    Send test alert
+                  </Button>
+                }
               />
               <div className="divide-y divide-line border-t border-line px-5">
                 <Toggle
                   label="Daily briefing"
-                  hint="A short morning summary of the plan, goal progress, and anything waiting."
+                  hint="A short morning summary of the schedule, objective progress, and anything waiting."
                   checked={briefing}
-                  onChange={setBriefing}
+                  onChange={(v) => updateNotification('briefing', v)}
                 />
                 <Toggle
                   label="Agent needs approval"
                   hint="Alerts when an agent pauses before an irreversible or external action."
                   checked={approvalAlerts}
-                  onChange={setApprovalAlerts}
+                  onChange={(v) => updateNotification('approvalAlerts', v)}
+                />
+                <Toggle
+                  label="Failure & retry alerts"
+                  hint="Notifies when a background task hits a transient error or recovers from a checkpoint."
+                  checked={failureAlerts}
+                  onChange={(v) => updateNotification('failureAlerts', v)}
                 />
                 <Toggle
                   label="Weekly completion report"
                   hint="Automated completion summary and evaluation metrics, delivered every Sunday evening."
                   checked={weeklyReport}
-                  onChange={setWeeklyReport}
+                  onChange={(v) => updateNotification('weeklyReport', v)}
+                />
+                <Toggle
+                  label="Quiet hours (22:00 – 07:00)"
+                  hint="Suppress non-urgent notifications overnight. Critical approval gates still reach you."
+                  checked={quietHours}
+                  onChange={(v) => updateNotification('quietHours', v)}
                 />
               </div>
             </Card>

@@ -29,6 +29,8 @@ const userSchema = new Schema(
       briefing: { type: Boolean, default: true },
       approvalAlerts: { type: Boolean, default: true },
       weeklyReport: { type: Boolean, default: false },
+      failureAlerts: { type: Boolean, default: true },
+      quietHours: { type: Boolean, default: false },
     },
     appearance: {
       theme: { type: String, enum: ['light', 'dark'], default: 'light' },
