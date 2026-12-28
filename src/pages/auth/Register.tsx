@@ -99,7 +99,7 @@ export default function Register() {
           label="Full Name"
           name="name"
           autoComplete="name"
-          placeholder="Prince Rathore"
+          placeholder="Prince"
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={errors.name}

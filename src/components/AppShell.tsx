@@ -175,8 +175,8 @@ export function AppShell() {
   const unread = notifications.filter((n) => n.unread).length
 
   const sidebar = (isDesktop = false) => (
-    <div className="flex h-full flex-col border-r border-navy-line bg-navy px-3 py-3.5 pb-4 transition-colors duration-300">
-      <div className="flex items-center justify-between gap-2 px-2 pb-3.5">
+    <div className="flex h-full min-h-0 flex-col border-r border-navy-line bg-navy px-3 py-3 pb-3 transition-colors duration-300">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2.5">
         <NavLink to="/" aria-label="Arc home">
           <Logo onDark />
         </NavLink>
@@ -203,21 +203,21 @@ export function AppShell() {
 
       <nav
         aria-label="Primary"
-        className="flex flex-1 flex-col justify-center gap-4 overflow-y-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto px-1 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {navGroups.map((group, gi) => (
-          <div key={group.label} className={gi > 0 ? 'border-t border-navy-line/60 pt-3.5' : ''}>
-            <p className="num mb-1.5 px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/60">
+          <div key={group.label} className={gi > 0 ? 'border-t border-navy-line/60 pt-2.5' : ''}>
+            <p className="num mb-1 px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
               {group.label}
             </p>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {group.items.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `group flex items-center gap-3 rounded-control px-3 py-2 text-[13.5px] font-medium transition-all duration-150 ${
+                    `group flex items-center gap-3 rounded-control px-3 py-1.5 text-[13.5px] font-medium transition-all duration-150 ${
                       isActive
                         ? 'bg-primary text-on-primary shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_35%,transparent)]'
                         : 'text-on-navy-muted hover:bg-navy-soft hover:text-on-navy'
@@ -263,7 +263,7 @@ export function AppShell() {
       {/* Interactive live agent status card */}
       <NavLink
         to="/app/agent"
-        className="mx-1 mt-auto block rounded-control border border-navy-line bg-navy-soft/80 px-3 py-2 transition-all duration-150 hover:border-primary/50 hover:bg-navy-soft"
+        className="mx-1 mt-2 shrink-0 block rounded-control border border-navy-line bg-navy-soft/80 px-3 py-2 transition-all duration-150 hover:border-primary/50 hover:bg-navy-soft"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

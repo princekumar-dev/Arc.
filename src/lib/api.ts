@@ -3,7 +3,7 @@
  * Connects React pages to the Node.js + Express + MongoDB backend (`backend/`).
  */
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
 const TOKEN_KEY = 'arc-auth-token'
 
 export function getAuthToken(): string | null {

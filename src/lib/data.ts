@@ -67,7 +67,7 @@ export interface QuizResult {
 
 export const student = {
   name: 'Prince',
-  fullName: 'Prince Rathore',
+  fullName: 'Prince',
   email: 'prince@arc.app',
   initials: 'PR',
   memberSince: 'September 2026',

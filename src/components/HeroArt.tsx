@@ -1018,6 +1018,13 @@ export function AuthIllustration({ className = '' }: { className?: string }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      <path
+        d="M183.1 132.2c2.3-2.5 4.6-3.7 6.9-3.7s4.6 1.2 6.9 3.7"
+        fill="none"
+        stroke="var(--color-primary)"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
       <circle cx="190" cy="119" r="2.9" fill="var(--color-primary)" />
 
       {/* Staggered pulsing satellite nodes */}

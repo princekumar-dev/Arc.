@@ -6,7 +6,7 @@ import { AuthIllustration } from '../../components/HeroArt'
 import { Alert, useToast } from '../../components/Toast'
 import { arcApi, setAuthToken } from '../../lib/api'
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
 const SHOW_OAUTH_PROVIDERS = false
 
 const providers = [

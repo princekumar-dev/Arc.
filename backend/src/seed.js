@@ -25,7 +25,7 @@ export async function seedIfEmpty() {
   if (!user) {
     const passwordHash = await bcrypt.hash('password123', 10)
     user = await User.create({
-      fullName: 'Prince Rathore',
+      fullName: 'Prince',
       email: 'prince@arc.app',
       passwordHash,
       initials: 'PR',

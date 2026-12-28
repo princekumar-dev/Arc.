@@ -18,7 +18,16 @@ const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http:
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin(origin, cb) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/[a-z0-9-]+\.devtunnels\.ms$/i.test(origin)
+      ) {
+        return cb(null, true)
+      }
+      return cb(new Error(`Origin ${origin} not allowed by CORS`))
+    },
     credentials: true,
   }),
 )
