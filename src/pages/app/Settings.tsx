@@ -22,7 +22,7 @@ import { demoNote, subjects, user } from '../../lib/data'
 
 const sections = [
   { id: 'account', label: 'Account', icon: User },
-  { id: 'learning', label: 'Learning', icon: GraduationCap },
+  { id: 'learning', label: 'Workflows', icon: GraduationCap },
   { id: 'agent', label: 'Agent', icon: Bot },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -93,10 +93,19 @@ export default function Settings() {
 
   const [active, setActive] = useState<SectionId>('account')
 
-  const [accentKey, setAccentKey] = useState<'teal' | 'cobalt' | 'sage' | 'indigo'>(() => {
+  type AccentKey = 'teal' | 'cobalt' | 'sage' | 'indigo' | 'dusk' | 'dune'
+  const [accentKey, setAccentKey] = useState<AccentKey>(() => {
     try {
       const saved = window.localStorage.getItem('arc-accent')
-      if (saved === 'cobalt' || saved === 'sage' || saved === 'indigo') return saved
+      if (
+        saved === 'cobalt' ||
+        saved === 'sage' ||
+        saved === 'indigo' ||
+        saved === 'dusk' ||
+        saved === 'dune'
+      ) {
+        return saved
+      }
     } catch {
       // ignore storage errors
     }
@@ -111,13 +120,63 @@ export default function Settings() {
   const [fluidMotion, setFluidMotion] = useState(true)
 
   const palettes = [
-    { id: 'teal' as const, name: 'Verdigris Teal', lightHex: '#0D7377', darkHex: '#2CC3B9', note: 'Signature mineral teal' },
-    { id: 'cobalt' as const, name: 'Nordic Cobalt', lightHex: '#24598A', darkHex: '#6AAEE2', note: 'Crisp scholarly blue' },
-    { id: 'sage' as const, name: 'Botanical Sage', lightHex: '#2D6A4F', darkHex: '#5DC192', note: 'Calm deep forest green' },
-    { id: 'indigo' as const, name: 'Slate Indigo', lightHex: '#4C518E', darkHex: '#9BA0E0', note: 'Understated editorial indigo' },
+    {
+      id: 'teal' as const,
+      name: 'Verdigris Teal',
+      lightHex: '#0D7377',
+      lightEnd: '#2C5F8A',
+      darkHex: '#2CC3B9',
+      darkEnd: '#68B0E2',
+      note: 'Signature mineral teal',
+    },
+    {
+      id: 'cobalt' as const,
+      name: 'Nordic Cobalt',
+      lightHex: '#24598A',
+      lightEnd: '#4A82B5',
+      darkHex: '#6AAEE2',
+      darkEnd: '#96CAF0',
+      note: 'Crisp scholarly blue',
+    },
+    {
+      id: 'sage' as const,
+      name: 'Botanical Sage',
+      lightHex: '#2D6A4F',
+      lightEnd: '#528F77',
+      darkHex: '#5DC192',
+      darkEnd: '#8FD6B7',
+      note: 'Calm deep forest green',
+    },
+    {
+      id: 'indigo' as const,
+      name: 'Slate Indigo',
+      lightHex: '#4C518E',
+      lightEnd: '#7379B8',
+      darkHex: '#9BA0E0',
+      darkEnd: '#C1C5F0',
+      note: 'Understated editorial indigo',
+    },
+    {
+      id: 'dusk' as const,
+      name: 'Dusk Mist',
+      lightHex: '#7A4F6B',
+      lightEnd: '#586A9C',
+      darkHex: '#CFA3C0',
+      darkEnd: '#96B0E0',
+      note: 'Soothing mauve-to-periwinkle',
+    },
+    {
+      id: 'dune' as const,
+      name: 'Warm Dune',
+      lightHex: '#8C633A',
+      lightEnd: '#5C7362',
+      darkHex: '#D9B282',
+      darkEnd: '#92B59C',
+      note: 'Soft sandstone & eucalyptus',
+    },
   ]
 
-  function chooseAccent(next: 'teal' | 'cobalt' | 'sage' | 'indigo') {
+  function chooseAccent(next: AccentKey) {
     setAccentKey(next)
     if (next === 'teal') {
       document.documentElement.removeAttribute('data-accent')
@@ -185,7 +244,7 @@ export default function Settings() {
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Your account, learning preferences, and how your agent behaves."
+        description="Your account, workflow defaults, appearance, and autonomous agent behavior."
         action={<Pill tone="neutral">Frontend demo</Pill>}
       />
 
@@ -280,8 +339,8 @@ export default function Settings() {
           {active === 'learning' ? (
             <Card>
               <CardHeader
-                title="Learning"
-                subtitle="Goals, subjects, reminders, and focus behaviour"
+                title="Workflows"
+                subtitle="Objectives, scheduling defaults, retries, and focus windows"
               />
               <div className="space-y-6 border-t border-line p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -483,8 +542,8 @@ export default function Settings() {
                   onChange={setApprovalAlerts}
                 />
                 <Toggle
-                  label="Weekly report"
-                  hint="The learning report summary, delivered every Sunday evening."
+                  label="Weekly completion report"
+                  hint="Automated completion summary and evaluation metrics, delivered every Sunday evening."
                   checked={weeklyReport}
                   onChange={setWeeklyReport}
                 />
@@ -537,7 +596,7 @@ export default function Settings() {
                   </div>
                 </div>
 
-                {/* 2. Accent Palette — 4 curated palettes */}
+                {/* 2. Accent Palette — 6 curated gradient palettes */}
                 <div>
                   <p className="num mb-2.5 text-[11px] uppercase tracking-[0.08em] text-muted">
                     Accent palette
@@ -545,7 +604,8 @@ export default function Settings() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     {palettes.map((p) => {
                       const selected = accentKey === p.id
-                      const swatchHex = themeMode === 'dark' ? p.darkHex : p.lightHex
+                      const swatchStart = themeMode === 'dark' ? p.darkHex : p.lightHex
+                      const swatchEnd = themeMode === 'dark' ? p.darkEnd : p.lightEnd
                       return (
                         <button
                           key={p.id}
@@ -558,13 +618,15 @@ export default function Settings() {
                           }`}
                         >
                           <span
-                            className="h-10 w-10 shrink-0 rounded-control border border-black/10"
-                            style={{ backgroundColor: swatchHex }}
+                            className="h-10 w-10 shrink-0 rounded-control border border-black/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                            style={{
+                              background: `linear-gradient(135deg, ${swatchStart} 0%, ${swatchEnd} 100%)`,
+                            }}
                             aria-hidden="true"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="text-[14px] font-semibold text-ink">{p.name}</p>
-                            <p className="num text-[11.5px] text-muted">{swatchHex}</p>
+                            <p className="num text-[11.5px] text-muted">{swatchStart}</p>
                             <p className="text-[12px] text-muted">{p.note}</p>
                           </div>
                           {selected ? <Pill tone="blue">Active</Pill> : null}

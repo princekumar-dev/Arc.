@@ -321,7 +321,7 @@ function SubjectBars({ rows }: { rows: { label: string; value: number }[] }) {
 
 export default function Reports() {
   useEffect(() => {
-    document.title = 'Reports — Arc'
+    document.title = 'Completion Reports — Arc'
   }, [])
 
   const [active, setActive] = useState<PeriodId>('week')
@@ -331,8 +331,8 @@ export default function Reports() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reports"
-        description="Weekly and monthly summaries of your learning — ready to read or export."
+        title="Completion Reports"
+        description="Automated completion summaries, SLA metrics, and audit logs — ready to inspect or export."
         action={<Pill tone="neutral">Updated 12:05 · Dec 28</Pill>}
       />
 
@@ -390,7 +390,7 @@ export default function Reports() {
       {/* ── Charts ───────────────────────────────────────────── */}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
-          <CardHeader title={report.chartTitle} subtitle={`Hours per day · ${report.range}`} />
+          <CardHeader title={report.chartTitle} subtitle={`Execution hours per day · ${report.range}`} />
           <div className="border-t border-line px-5 pt-5 pb-5">
             <StudyAreaChart
               labels={report.labels}
@@ -402,7 +402,7 @@ export default function Reports() {
         </Card>
 
         <Card>
-          <CardHeader title="Subject mix" subtitle={`Hours per subject · ${report.range}`} />
+          <CardHeader title="Workflow mix" subtitle={`Hours per workflow · ${report.range}`} />
           <div className="border-t border-line px-5 pt-5 pb-5">
             <SubjectBars rows={report.subjects} />
           </div>

@@ -86,7 +86,7 @@ const readStatus: Record<ReadState, 'completed' | 'running' | 'pending'> = {
 
 export default function Documents() {
   useEffect(() => {
-    document.title = 'Document Library — Arc'
+    document.title = 'Sources & Context — Arc'
   }, [])
 
   const [filter, setFilter] = useState<Filter>('All')
@@ -117,9 +117,9 @@ export default function Documents() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Materials"
-        title="Document Library"
-        description="Every note, slide deck, and past paper your agent has read — organized and searchable."
+        eyebrow="Context & Quality"
+        title="Sources & Context"
+        description="Papers, files, inputs, and artifacts your background agent reads and cites — organized and searchable."
         action={
           <Button
             onClick={() => setNotice('Upload is simulated in this demo build — no file leaves your browser.')}
@@ -226,7 +226,7 @@ export default function Documents() {
         <Card>
           <EmptyState
             icon={<Search size={20} aria-hidden="true" />}
-            title="No documents match"
+            title="No sources match"
             body={
               query.trim()
                 ? `Nothing in the library matches “${query.trim()}”. Try another title, subject, or topic.`

@@ -21,29 +21,29 @@
   --color-accent-deep: #1e4668;
   --color-accent-soft: #e6f0f7;
 
-  /* ── Two-tone architectural surfaces ──────────────────────── */
-  --color-ground: #edf1f0;
-  --color-surface: #f8faf9;
-  --color-surface-elevated: #ffffff;
-  --color-surface-soft: #e4eae8;
-  --color-surface-strong: #d7e0de;
+  /* ── Two-tone architectural surfaces (soft mineral mist, no harsh white) ─ */
+  --color-ground: #e6eceb;
+  --color-surface: #f0f5f4;
+  --color-surface-elevated: #f6faf9;
+  --color-surface-soft: #dde6e4;
+  --color-surface-strong: #cedad8;
 
   /* ── Theme-aware architectural shell (light in light mode, obsidian in dark) ─ */
-  --color-navy: #e5eeed;
-  --color-navy-deep: #d9e5e3;
-  --color-navy-line: #c7d6d4;
-  --color-navy-soft: #d7e5e3;
+  --color-navy: #dfeae8;
+  --color-navy-deep: #d3e1df;
+  --color-navy-line: #bfcfcd;
+  --color-navy-soft: #d1e0de;
 
   /* ── Ink ──────────────────────────────────────────────────── */
-  --color-ink: #101b1e;
-  --color-muted: #4e6267;
-  --color-on-primary: #f8faf9;
-  --color-on-navy: #101b1e;
-  --color-on-navy-muted: #4a6065;
+  --color-ink: #0f1b1e;
+  --color-muted: #485d62;
+  --color-on-primary: #f6faf9;
+  --color-on-navy: #0f1b1e;
+  --color-on-navy-muted: #465b60;
 
   /* ── Hairline mineral borders ─────────────────────────────── */
-  --color-line: #d3dcda;
-  --color-line-strong: #b9c6c3;
+  --color-line: #c7d5d3;
+  --color-line-strong: #adc0bd;
 
   /* ── Status: balanced, WCAG-safe tones ────────────────────── */
   --color-success: #1f6f52;
@@ -330,23 +330,33 @@
    and button contrast together for seamless harmony. */
 
 [data-accent="cobalt"] {
+  --color-ground: #e4ebf2;
+  --color-surface: #eff4f9;
+  --color-surface-elevated: #f5f9fc;
+  --color-surface-soft: #dce6f0;
+  --color-surface-strong: #cbd9e6;
+  --color-ink: #0f1a24;
+  --color-muted: #455a6e;
+  --color-line: #c2d2e2;
+  --color-line-strong: #a6bcd3;
+
   --color-primary: #24598a;
   --color-primary-press: #1c476e;
   --color-primary-strong: #153654;
-  --color-primary-soft: #e6f0f8;
-  --color-primary-tint: #c6dcef;
-  --color-on-primary: #f7fafd;
+  --color-primary-soft: #dceaf6;
+  --color-primary-tint: #bed6ec;
+  --color-on-primary: #f5f9fc;
 
   --color-accent: #3d7fb8;
   --color-accent-deep: #1d4c75;
-  --color-accent-soft: #e8f2fa;
+  --color-accent-soft: #dfebf6;
 
-  --color-navy: #e5edf5;
-  --color-navy-deep: #d8e4f0;
-  --color-navy-soft: #d7e4f1;
-  --color-navy-line: #c2d4e6;
-  --color-on-navy: #101b24;
-  --color-on-navy-muted: #465d73;
+  --color-navy: #dde7f1;
+  --color-navy-deep: #d0deec;
+  --color-navy-soft: #cfdeec;
+  --color-navy-line: #b9cde1;
+  --color-on-navy: #0f1a24;
+  --color-on-navy-muted: #43596e;
 }
 .dark[data-accent="cobalt"] {
   --color-ground: #091017;
@@ -378,23 +388,33 @@
 }
 
 [data-accent="sage"] {
+  --color-ground: #e4ede8;
+  --color-surface: #eff5f2;
+  --color-surface-elevated: #f5faf7;
+  --color-surface-soft: #dbe8e1;
+  --color-surface-strong: #cadbd2;
+  --color-ink: #0f1c16;
+  --color-muted: #445d50;
+  --color-line: #bfd3c8;
+  --color-line-strong: #a4bfaf;
+
   --color-primary: #2d6a4f;
   --color-primary-press: #23543e;
   --color-primary-strong: #1b402f;
-  --color-primary-soft: #e6f3ec;
-  --color-primary-tint: #c3e2d2;
-  --color-on-primary: #f6fbf8;
+  --color-primary-soft: #dceee4;
+  --color-primary-tint: #badcc9;
+  --color-on-primary: #f5faf7;
 
   --color-accent: #4c8d74;
   --color-accent-deep: #245742;
-  --color-accent-soft: #e5f2ec;
+  --color-accent-soft: #dcece4;
 
-  --color-navy: #e4f0ea;
-  --color-navy-deep: #d6e7de;
-  --color-navy-soft: #d5e6dd;
-  --color-navy-line: #c0d6ca;
-  --color-on-navy: #101d17;
-  --color-on-navy-muted: #456053;
+  --color-navy: #ddeae3;
+  --color-navy-deep: #cfe1d7;
+  --color-navy-soft: #cedfd6;
+  --color-navy-line: #b7cec2;
+  --color-on-navy: #0f1c16;
+  --color-on-navy-muted: #425c4f;
 }
 .dark[data-accent="sage"] {
   --color-ground: #0a120e;
@@ -426,23 +446,33 @@
 }
 
 [data-accent="indigo"] {
+  --color-ground: #e8e9f3;
+  --color-surface: #f2f2f9;
+  --color-surface-elevated: #f7f7fc;
+  --color-surface-soft: #dfe1ef;
+  --color-surface-strong: #cfd2e5;
+  --color-ink: #131526;
+  --color-muted: #4b4e6d;
+  --color-line: #c7cae0;
+  --color-line-strong: #aeb3d0;
+
   --color-primary: #4c518e;
   --color-primary-press: #3c4073;
   --color-primary-strong: #2d3057;
-  --color-primary-soft: #ecedf7;
-  --color-primary-tint: #d0d3eb;
-  --color-on-primary: #f7f8fc;
+  --color-primary-soft: #e3e4f4;
+  --color-primary-tint: #c8cbe8;
+  --color-on-primary: #f7f7fc;
 
   --color-accent: #6c72b5;
   --color-accent-deep: #3d4278;
-  --color-accent-soft: #eceef8;
+  --color-accent-soft: #e5e7f5;
 
-  --color-navy: #e8e9f5;
-  --color-navy-deep: #dcdef0;
-  --color-navy-soft: #d9dcf0;
-  --color-navy-line: #c6cae3;
-  --color-on-navy: #141628;
-  --color-on-navy-muted: #4b4f70;
+  --color-navy: #e1e2f0;
+  --color-navy-deep: #d4d6e8;
+  --color-navy-soft: #d2d4e7;
+  --color-navy-line: #bec1d9;
+  --color-on-navy: #131526;
+  --color-on-navy-muted: #494c6c;
 }
 .dark[data-accent="indigo"] {
   --color-ground: #0c0d16;
@@ -473,23 +503,139 @@
   --color-on-navy-muted: #989cb8;
 }
 
+[data-accent="dusk"] {
+  --color-ground: #ede6ee;
+  --color-surface: #f5f0f5;
+  --color-surface-elevated: #faf6fa;
+  --color-surface-soft: #e5dce6;
+  --color-surface-strong: #d7cad8;
+  --color-ink: #20141f;
+  --color-muted: #5e4c5c;
+  --color-line: #cfc1d1;
+  --color-line-strong: #b7a5ba;
+
+  --color-primary: #7a4f6b;
+  --color-primary-press: #633e56;
+  --color-primary-strong: #4a2d40;
+  --color-primary-soft: #ece2ea;
+  --color-primary-tint: #d9c7d5;
+  --color-on-primary: #faf6fa;
+
+  --color-accent: #586a9c;
+  --color-accent-deep: #3d4b73;
+  --color-accent-soft: #e5eaf4;
+
+  --color-navy: #e7dfe9;
+  --color-navy-deep: #dcd1df;
+  --color-navy-soft: #dacfdc;
+  --color-navy-line: #c6b7c9;
+  --color-on-navy: #20141f;
+  --color-on-navy-muted: #5c495a;
+}
+.dark[data-accent="dusk"] {
+  --color-ground: #0e0a0e;
+  --color-surface: #171117;
+  --color-surface-elevated: #201820;
+  --color-surface-soft: #281e28;
+  --color-surface-strong: #352735;
+
+  --color-line: #322431;
+  --color-line-strong: #493548;
+
+  --color-primary: #cfa3c0;
+  --color-primary-press: #ddb8d1;
+  --color-primary-strong: #eccfe2;
+  --color-primary-soft: #2b1d27;
+  --color-primary-tint: #402b3b;
+  --color-on-primary: #1a0f17;
+
+  --color-accent: #96b0e0;
+  --color-accent-deep: #b8cbee;
+  --color-accent-soft: #1e2436;
+
+  --color-navy: #0a080a;
+  --color-navy-deep: #060406;
+  --color-navy-soft: #1a131a;
+  --color-navy-line: #2e212e;
+  --color-on-navy: #f5eff3;
+  --color-on-navy-muted: #b09aac;
+}
+
+[data-accent="dune"] {
+  --color-ground: #ede6dd;
+  --color-surface: #f5f0ea;
+  --color-surface-elevated: #faf6f1;
+  --color-surface-soft: #e5dcd0;
+  --color-surface-strong: #d7cbbd;
+  --color-ink: #221911;
+  --color-muted: #645443;
+  --color-line: #d0c3b3;
+  --color-line-strong: #b8a894;
+
+  --color-primary: #8c633a;
+  --color-primary-press: #724f2d;
+  --color-primary-strong: #543a20;
+  --color-primary-soft: #eee3d5;
+  --color-primary-tint: #dcc9b1;
+  --color-on-primary: #faf6f1;
+
+  --color-accent: #5c7362;
+  --color-accent-deep: #3e5243;
+  --color-accent-soft: #e3ece5;
+
+  --color-navy: #e8e0d5;
+  --color-navy-deep: #ddd3c5;
+  --color-navy-soft: #dbd0c1;
+  --color-navy-line: #c7b9a7;
+  --color-on-navy: #221911;
+  --color-on-navy-muted: #625241;
+}
+.dark[data-accent="dune"] {
+  --color-ground: #0e0b08;
+  --color-surface: #17130f;
+  --color-surface-elevated: #211b15;
+  --color-surface-soft: #2a221a;
+  --color-surface-strong: #382d22;
+
+  --color-line: #34291f;
+  --color-line-strong: #4d3d2e;
+
+  --color-primary: #d9b282;
+  --color-primary-press: #e3c49b;
+  --color-primary-strong: #eed6b7;
+  --color-primary-soft: #2d2217;
+  --color-primary-tint: #453321;
+  --color-on-primary: #1c130a;
+
+  --color-accent: #92b59c;
+  --color-accent-deep: #b5ceb9;
+  --color-accent-soft: #1c261f;
+
+  --color-navy: #0a0806;
+  --color-navy-deep: #060504;
+  --color-navy-soft: #1c1610;
+  --color-navy-line: #30251b;
+  --color-on-navy: #f7f2ec;
+  --color-on-navy-muted: #b3a18d;
+}
+
 /* ── Liquid Glassmorphism Card System (smooth theme wash) ─── */
 
 .nn-glass-card {
   position: relative;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--color-primary) 7.5%, var(--color-surface-elevated)) 0%,
-    color-mix(in srgb, var(--color-primary) 3%, var(--color-surface)) 45%,
-    color-mix(in srgb, var(--color-accent) 4.5%, var(--color-surface)) 100%
+    color-mix(in srgb, var(--color-primary) 9%, var(--color-surface-elevated)) 0%,
+    color-mix(in srgb, var(--color-primary) 3.5%, var(--color-surface)) 48%,
+    color-mix(in srgb, var(--color-accent) 6.5%, var(--color-surface)) 100%
   );
   backdrop-filter: blur(18px) saturate(135%);
   -webkit-backdrop-filter: blur(18px) saturate(135%);
-  border: 1px solid color-mix(in srgb, var(--color-line) 82%, var(--color-primary) 18%);
+  border: 1px solid color-mix(in srgb, var(--color-line) 76%, var(--color-primary) 24%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.76),
-    0 2px 8px rgba(16, 27, 30, 0.03),
-    0 10px 26px rgba(16, 27, 30, 0.045);
+    inset 0 1px 0 color-mix(in srgb, var(--color-surface-elevated) 85%, white),
+    0 2px 8px color-mix(in srgb, var(--color-ink) 4%, transparent),
+    0 10px 26px color-mix(in srgb, var(--color-ink) 5%, transparent);
   transition:
     border-color 280ms var(--ease-expo),
     box-shadow 320ms var(--ease-expo),
@@ -499,10 +645,10 @@
 .nn-glass-card:hover {
   border-color: color-mix(in srgb, var(--color-primary) 54%, var(--color-line));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    0 0 0 1px color-mix(in srgb, var(--color-primary) 14%, transparent),
-    0 6px 22px color-mix(in srgb, var(--color-primary) 14%, transparent),
-    0 12px 30px rgba(16, 27, 30, 0.06);
+    inset 0 1px 0 color-mix(in srgb, var(--color-surface-elevated) 92%, white),
+    0 0 0 1px color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 6px 22px color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 12px 30px color-mix(in srgb, var(--color-ink) 6%, transparent);
 }
 
 .dark .nn-glass-card {

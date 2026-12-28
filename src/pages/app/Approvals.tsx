@@ -265,7 +265,7 @@ function DecisionCard({
 
 export default function Approvals() {
   useEffect(() => {
-    document.title = 'Approvals — Arc'
+    document.title = 'Approval Gates — Arc'
   }, [])
 
   const [agentsPaused, setAgentsPaused] = useState(false)
@@ -284,8 +284,8 @@ export default function Approvals() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Oversight"
-        title="Approval Center"
-        description="Your agent pauses here before sensitive actions. Review, approve, or adjust every proposal."
+        title="Approval Gates"
+        description="Your agent pauses here before sensitive or irreversible actions. Review, approve, or adjust every proposal."
         action={
           <Link to="/app/agent">
             <Button variant="secondary">

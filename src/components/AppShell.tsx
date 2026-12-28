@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   FileText,
   FolderOpen,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -17,6 +16,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Terminal,
   X,
 } from 'lucide-react'
 import { Logo } from './ui'
@@ -36,27 +36,27 @@ interface NavItem {
 
 const navGroups: { label: string; items: NavItem[] }[] = [
   {
-    label: 'Workspace',
+    label: 'Execution',
     items: [
       { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/app/planner', label: 'Study Planner', icon: CalendarRange },
+      { to: '/app/planner', label: 'Task Scheduler', icon: CalendarRange },
       { to: '/app/agent', label: 'Agent Center', icon: Bot, live: true },
-      { to: '/app/tutor', label: 'AI Tutor', icon: GraduationCap },
+      { to: '/app/tutor', label: 'Agent Console', icon: Terminal },
     ],
   },
   {
-    label: 'Materials',
+    label: 'Context & Quality',
     items: [
-      { to: '/app/documents', label: 'Documents', icon: FolderOpen },
-      { to: '/app/assessments', label: 'Assessments', icon: ClipboardCheck },
-      { to: '/app/analytics', label: 'Analytics', icon: BarChart3 },
+      { to: '/app/documents', label: 'Sources & Context', icon: FolderOpen },
+      { to: '/app/assessments', label: 'Checks & Validation', icon: ClipboardCheck },
+      { to: '/app/analytics', label: 'Evaluation Metrics', icon: BarChart3 },
     ],
   },
   {
     label: 'Oversight',
     items: [
-      { to: '/app/approvals', label: 'Approvals', icon: ShieldCheck, badge: 4 },
-      { to: '/app/reports', label: 'Reports', icon: FileText },
+      { to: '/app/approvals', label: 'Approval Gates', icon: ShieldCheck, badge: 4 },
+      { to: '/app/reports', label: 'Completion Reports', icon: FileText },
       { to: '/app/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -274,7 +274,7 @@ export function AppShell() {
           </div>
           <span className="num text-[10px] font-semibold text-on-navy-muted">78%</span>
         </div>
-        <p className="mt-0.5 truncate text-[11.5px] text-on-navy-muted">Summary notes running</p>
+        <p className="mt-0.5 truncate text-[11.5px] text-on-navy-muted">Weekly report pipeline running</p>
         <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-navy-line">
           <div className="h-full w-[78%] rounded-full bg-primary transition-[width] duration-500" />
         </div>

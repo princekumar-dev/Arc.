@@ -142,8 +142,8 @@ export default function Planner() {
       <p className="text-[12.5px] text-muted">{demoNote}</p>
 
       <PageHeader
-        title="Study Planner"
-        description="Plan focused study sessions across every subject and keep the week on track."
+        title="Task Scheduler"
+        description="Schedule tasks, manage dependencies, handle delayed actions, and keep deadlines on track."
         action={
           <Button onClick={openForm} aria-expanded={formOpen}>
             <Plus size={16} aria-hidden="true" />
@@ -410,7 +410,7 @@ export default function Planner() {
         </Card>
 
         <Card className="flex flex-col">
-          <CardHeader title="Upcoming deadlines" subtitle="Exam day is Wednesday, Dec 30" />
+          <CardHeader title="Upcoming deadlines" subtitle="Prioritized by dependency order and due date" />
           <ul className="divide-y divide-line border-t border-line">
             {deadlines.map((d) => {
               const map = stateMap[d.state] ?? stateMap.upcoming

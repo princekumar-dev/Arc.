@@ -27,10 +27,10 @@ import {
 } from '../../lib/data'
 
 const quickActions = [
-  { label: 'New Goal', hint: 'Planner', icon: Target, to: '/app/planner' },
-  { label: 'Upload Notes', hint: 'Documents', icon: FileUp, to: '/app/documents' },
-  { label: 'Take Quiz', hint: 'Assessments', icon: ListChecks, to: '/app/assessments' },
-  { label: 'View Reports', hint: 'Reports', icon: BarChart3, to: '/app/reports' },
+  { label: 'Schedule Task', hint: 'Task Scheduler', icon: Target, to: '/app/planner' },
+  { label: 'Add Sources', hint: 'Sources & Context', icon: FileUp, to: '/app/documents' },
+  { label: 'Review Checks', hint: 'Checks & Validation', icon: ListChecks, to: '/app/assessments' },
+  { label: 'View Reports', hint: 'Completion Reports', icon: BarChart3, to: '/app/reports' },
 ]
 
 interface DashboardLiveData {
@@ -102,13 +102,13 @@ export default function Dashboard() {
       <PageHeader
         eyebrow="Overview"
         title={`Good afternoon, ${displayName}`}
-        description="Your autonomous learning agent is carrying your active objectives forward."
+        description="Your autonomous background agent is planning, scheduling, and executing your active objectives."
         action={
           <div className="flex items-center gap-2.5">
             <Link to="/app/planner">
               <Button size="sm">
                 <Plus size={15} aria-hidden="true" />
-                New Goal
+                New Objective
               </Button>
             </Link>
           </div>
@@ -180,8 +180,8 @@ export default function Dashboard() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader
-            title="Your Learning Progress"
-            subtitle="Daily completion of your 90-minute target vs class average"
+            title="Execution Progress"
+            subtitle="Daily autonomous task completion rate vs baseline target"
             action={
               <Link
                 to="/app/analytics"
@@ -203,7 +203,7 @@ export default function Dashboard() {
         </Card>
 
         <Card className="flex flex-col">
-          <CardHeader title="Next Deadline" subtitle="Prioritized by the planner" />
+          <CardHeader title="Next Deadline" subtitle="Prioritized by the task scheduler" />
           <div className="flex items-start gap-3.5 border-t border-line px-5 pt-5">
             <GlyphPlate tone="warning" size={38}>
               <Flag size={16} />
@@ -239,7 +239,7 @@ export default function Dashboard() {
           <div className="mt-auto border-t border-line p-5">
             <Link to="/app/planner" className="block">
               <Button variant="secondary" className="w-full">
-                Open Study Planner
+                Open Task Scheduler
                 <ArrowRight size={15} aria-hidden="true" />
               </Button>
             </Link>
@@ -249,7 +249,7 @@ export default function Dashboard() {
 
       {/* ── Quick actions ────────────────────────────────────── */}
       <Card>
-        <CardHeader title="Quick Actions" subtitle="Jump straight into your study workflow" />
+        <CardHeader title="Quick Actions" subtitle="Jump straight into your background execution workflow" />
         <div className="grid gap-px overflow-hidden rounded-b-card border-t border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
           {quickActions.map((a) => (
             <Link

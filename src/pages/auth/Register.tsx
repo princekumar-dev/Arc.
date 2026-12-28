@@ -75,7 +75,7 @@ export default function Register() {
   return (
     <AuthShell
       title="Create Account"
-      subtitle="Start your smart learning journey."
+      subtitle="Launch your autonomous task execution workspace."
       footer={
         <>
           Already have an account?{' '}

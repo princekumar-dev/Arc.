@@ -131,15 +131,15 @@ export function AuthShell({
             Plan · Execute · Adapt
           </p>
           <h2 className="font-editorial mt-3 text-[clamp(2rem,3.4vw,2.75rem)] font-normal leading-[1.06] text-on-navy">
-            Think deeply. Let the agent handle the <span className="italic text-primary">schedule.</span>
+            Define objectives. Let the agent handle the <span className="italic text-primary">execution.</span>
           </h2>
           <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-on-navy-muted">
-            Your goals become persisted, resumable task graphs — supervised cleanly inside one calm workspace.
+            High-level goals become persisted, dependency-aware task graphs — scheduled, recovered, and supervised in one calm console.
           </p>
         </div>
 
         <p className="num text-[11.5px] text-on-navy-muted/80">
-          Arc · Autonomous AI Learning Agent
+          Arc · Autonomous Background Task Agent
         </p>
       </aside>
 

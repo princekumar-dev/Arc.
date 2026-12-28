@@ -161,7 +161,7 @@ function nowLabel(): string {
 
 export default function Tutor() {
   useEffect(() => {
-    document.title = 'AI Tutor — Arc'
+    document.title = 'Agent Console — Arc'
   }, [])
 
   const [threads, setThreads] = useState<Thread[]>(INITIAL_THREADS)
@@ -204,7 +204,7 @@ export default function Tutor() {
     const id = `th-${Date.now()}`
     const newThread: Thread = {
       id,
-      title: 'New study chat',
+      title: 'New agent thread',
       subject: activeSubject,
       group: 'Today',
       messages: [],
@@ -221,7 +221,7 @@ export default function Tutor() {
       if (!next.length) {
         const fresh: Thread = {
           id: `th-${Date.now()}`,
-          title: 'New study chat',
+          title: 'New agent thread',
           subject: activeSubject,
           group: 'Today',
           messages: [],
@@ -493,7 +493,7 @@ export default function Tutor() {
             <button
               type="button"
               onClick={() => {
-                setExportNote('Exported study note summary (demo build).')
+                setExportNote('Exported run summary note.')
                 window.setTimeout(() => setExportNote(null), 2200)
               }}
               className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface-elevated px-3 text-[12px] font-medium text-muted transition-colors hover:border-line-strong hover:text-ink"
@@ -529,14 +529,14 @@ export default function Tutor() {
               </h2>
               <p className="mt-2 max-w-[44ch] text-[14px] leading-relaxed text-muted">
                 Ask for step-by-step explanations, worked code examples, or quick practice questions
-                from your indexed study materials.
+                from your indexed context sources.
               </p>
               <div className="mt-6 grid w-full gap-2.5 sm:grid-cols-2">
                 {[
                   'Explain AVL tree rotations simply',
                   'Give me 3 linked list interview problems',
                   'Compare DFS vs BFS with time complexity',
-                  'Quiz me on database normalization',
+                  'Summarize latest collected research papers',
                 ].map((prompt) => (
                   <button
                     key={prompt}
@@ -705,7 +705,7 @@ export default function Tutor() {
             >
               <button
                 type="button"
-                aria-label="Attach study note"
+                aria-label="Attach context source"
                 title="Indexed notes are toggled in the context panel"
                 onClick={() =>
                   setExportNote('Attached active note: DSA_Notes.pdf (demo).')
@@ -749,7 +749,7 @@ export default function Tutor() {
       {/* ── Right Context Rail (xl+ screens) ──────────────────── */}
       <aside className="hidden w-[264px] shrink-0 flex-col border-l border-line bg-surface p-4 xl:flex">
         <div className="flex items-center justify-between">
-          <p className="text-[13.5px] font-semibold text-ink">Study context</p>
+          <p className="text-[13.5px] font-semibold text-ink">Execution context</p>
           <Pill tone="blue">{activeSubject}</Pill>
         </div>
 

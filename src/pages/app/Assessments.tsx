@@ -35,7 +35,7 @@ function verdictIcon(verdict: string) {
 
 export default function Assessments() {
   useEffect(() => {
-    document.title = 'Assessments — Arc'
+    document.title = 'Checks & Validation — Arc'
   }, [])
 
   const [started, setStarted] = useState(false)
@@ -47,7 +47,7 @@ export default function Assessments() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Assessments" description="Test your knowledge with AI quizzes" />
+      <PageHeader title="Checks & Validation" description="Verify outputs, evaluate relevance, and review run checks" />
 
       {/* ── Upcoming quiz, expanding into the first question ──── */}
       <Card>

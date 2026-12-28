@@ -32,16 +32,16 @@ const pillars = [
   {
     index: '01',
     tag: 'Plan',
-    title: 'Goal to dependency graph',
-    body: 'Describe an exam or topic once. Arc decomposes your objective into a validated task DAG ordered by prerequisites and deadline.',
+    title: 'Objective to dependency graph',
+    body: 'Describe any high-level objective once. Arc decomposes it into a validated task DAG ordered by dependencies, deadlines, and priority.',
     icon: Compass,
     accent: 'text-primary bg-primary-soft border-primary/20',
   },
   {
     index: '02',
     tag: 'Execute',
-    title: 'Measured, adaptive execution',
-    body: 'Workers generate notes and assessments in the background, tracking mastery across topics and re-ranking weak areas automatically.',
+    title: 'Independent background workflows',
+    body: 'Workers schedule delayed actions, run parallel tasks, monitor execution state, and recover automatically from transient failures.',
     icon: BarChart3,
     accent: 'text-accent-deep bg-accent-soft border-accent/20',
   },
@@ -49,7 +49,7 @@ const pillars = [
     index: '03',
     tag: 'Supervise',
     title: 'Human-in-the-loop oversight',
-    body: 'Every checkpoint persists across restarts. Sensitive or irreversible actions pause inside your Approval Center with clear rationale.',
+    body: 'Every checkpoint persists across interruptions. Sensitive or irreversible actions pause inside Approval Gates with clear rationale.',
     icon: Users,
     accent: 'text-success bg-success-fill border-success/20',
   },
@@ -62,7 +62,7 @@ const capabilityRows = [
     metric: 'DAG-validated order',
     icon: CalendarRange,
     title: 'Dependency-aware planning',
-    body: 'Your goal becomes a validated task graph. Nothing executes before the prerequisite reading or quiz it depends on finishes.',
+    body: 'High-level objectives become validated task graphs. Nothing executes before the prerequisite step or input it depends on completes.',
   },
   {
     index: '02',
@@ -70,7 +70,7 @@ const capabilityRows = [
     metric: 'Zero prompt loops',
     icon: Bot,
     title: 'Autonomous background workers',
-    body: 'Dedicated agents draft summaries, generate practice sets, and calibrate difficulty while you focus on deep study.',
+    body: 'Dedicated agents collect sources, evaluate relevance, synthesize summaries, and execute scheduled tasks without constant prompting.',
   },
   {
     index: '03',
@@ -78,7 +78,7 @@ const capabilityRows = [
     metric: 'Persistent checkpoints',
     icon: RefreshCw,
     title: 'Resumable checkpoint recovery',
-    body: 'Every state transition is persisted. Close the tab, return tomorrow, or recover from a retry without losing progress.',
+    body: 'Every state transition is persisted. Resume interrupted runs, retry transient failures, and continue from the last verified checkpoint.',
   },
   {
     index: '04',
@@ -86,32 +86,32 @@ const capabilityRows = [
     metric: 'Human-in-the-loop',
     icon: ShieldCheck,
     title: 'Explicit approval gates',
-    body: 'Before submitting work, sending summaries, or re-ordering deadlines, the agent pauses and waits for your decision.',
+    body: 'Before sending reports, publishing changes, or modifying deadlines, the agent pauses and waits for your explicit approval.',
   },
   {
     index: '05',
-    tag: 'Adaptation',
-    metric: 'Auto re-ranking',
+    tag: 'Scheduling',
+    metric: 'Dynamic priority',
     icon: Gauge,
-    title: 'Adaptive re-ranking',
-    body: 'Missed a session or scored lower on tree traversals? The planner rebalances remaining time calmly and transparently.',
+    title: 'Adaptive priority re-ranking',
+    body: 'When deadlines shift, delays occur, or priorities change, the scheduler rebalances remaining tasks calmly and transparently.',
   },
   {
     index: '06',
-    tag: 'Evidence',
-    metric: 'Mastery telemetry',
+    tag: 'Reports',
+    metric: 'Completion telemetry',
     icon: ClipboardCheck,
-    title: 'Evidence-backed reports',
-    body: 'Assessment scores feed topic mastery and exportable completion reports so you always know where you stand.',
+    title: 'Automated completion reports',
+    body: 'Track completion rate, recovery success, scheduling accuracy, and human interventions — exported as clean completion reports.',
   },
 ]
 
 const workflowSteps = [
-  { icon: FileText, label: 'Objective', body: 'State your goal, deadline, and attach class notes.' },
-  { icon: CalendarRange, label: 'Task graph', body: 'Planner validates dependencies and schedules sessions.' },
-  { icon: Bot, label: 'Execution', body: 'Background workers run independent tasks smoothly.' },
-  { icon: RefreshCw, label: 'Checkpoints', body: 'Retries recover automatically from saved state.' },
-  { icon: ShieldCheck, label: 'Approval', body: 'Review outcomes and export your final report.' },
+  { icon: FileText, label: 'Objective', body: 'Define your high-level goal, deadline, and context sources.' },
+  { icon: CalendarRange, label: 'Task graph', body: 'Scheduler validates dependencies and prioritizes runs.' },
+  { icon: Bot, label: 'Execution', body: 'Background workers execute independent tasks reliably.' },
+  { icon: RefreshCw, label: 'Checkpoints', body: 'Interrupted or failed tasks resume from saved state.' },
+  { icon: ShieldCheck, label: 'Approval', body: 'Approve sensitive actions and export completion reports.' },
 ]
 
 export default function Landing() {
@@ -121,7 +121,7 @@ export default function Landing() {
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    document.title = 'Arc — Learn Smarter. Achieve More.'
+    document.title = 'Arc — Autonomous Background Task Agent'
   }, [])
 
   useEffect(() => {
@@ -248,22 +248,22 @@ export default function Landing() {
               </Eyebrow>
 
               <h1 className="display mt-6 text-[clamp(2.35rem,5.2vw,4.6rem)] leading-[1.08] text-ink">
-                <span className="block sm:whitespace-nowrap">Learn with</span>
+                <span className="block sm:whitespace-nowrap">Delegate to</span>
                 <span className="block sm:whitespace-nowrap">an agent</span>
                 <span className="block sm:whitespace-nowrap">
-                  built for <span className="italic text-primary">clarity.</span>
+                  built for <span className="italic text-primary">autonomy.</span>
                 </span>
               </h1>
 
               <p className="mt-6 max-w-[46ch] text-[clamp(1rem,1.35vw,1.14rem)] leading-[1.65] text-muted">
-                Arc turns high-level study goals into dependency-aware plans, executes tasks in the
-                background with persistent checkpoints, and pauses for your approval where it counts.
+                Arc turns high-level objectives into dependency-aware task graphs, runs workflows in the
+                background with persistent checkpoints, and requests human approval only when necessary.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
                 <Link to="/register">
                   <Button size="lg" variant="primary">
-                    Start Learning
+                    Launch Agent
                     <ArrowRight size={17} aria-hidden="true" />
                   </Button>
                 </Link>
@@ -298,7 +298,7 @@ export default function Landing() {
               <div>
                 <p className="num text-[11px] uppercase tracking-[0.1em] text-primary">Core Architecture</p>
                 <h2 className="font-editorial mt-2 text-[clamp(1.9rem,3.6vw,2.75rem)] font-normal leading-[1.08] text-ink">
-                  Three pillars of autonomous study
+                  Three pillars of autonomous execution
                 </h2>
               </div>
               <p className="max-w-[44ch] text-[14.5px] leading-relaxed text-muted">
@@ -479,8 +479,8 @@ export default function Landing() {
               Set the deadline. Let the agent <span className="italic text-primary">coordinate.</span>
             </h2>
             <p className="mx-auto mt-5 max-w-[50ch] text-[15.5px] leading-relaxed text-on-navy-muted">
-              Upload your class notes, watch a dependency-aware plan execute in the background, and keep every
-              important decision under your control.
+              Assign any objective — like a weekly research summary — let the background agent schedule and recover
+              every step, and approve only sensitive actions.
             </p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
               <Link to="/register">
@@ -517,8 +517,8 @@ export default function Landing() {
             <div>
               <Logo size={32} />
               <p className="mt-4 max-w-[34ch] text-[14px] leading-relaxed text-muted">
-                An autonomous AI learning agent designed to decompose, execute, and carry multi-day study goals
-                to completion.
+                An autonomous background task execution agent built to plan, schedule, recover, and carry
+                long-running objectives to completion.
               </p>
 
               <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5">
@@ -549,10 +549,10 @@ export default function Landing() {
               <h3 className="num text-[11px] uppercase tracking-[0.1em] text-muted">Product</h3>
               <ul className="mt-4 space-y-3">
                 {[
-                  { label: 'Study Planner', to: '/app/planner' },
+                  { label: 'Task Scheduler', to: '/app/planner' },
                   { label: 'Agent Center', to: '/app/agent' },
-                  { label: 'AI Tutor', to: '/app/tutor' },
-                  { label: 'Assessments', to: '/app/assessments' },
+                  { label: 'Agent Console', to: '/app/tutor' },
+                  { label: 'Evaluation Metrics', to: '/app/analytics' },
                 ].map((l) => (
                   <li key={l.label}>
                     <Link

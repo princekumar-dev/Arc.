@@ -55,7 +55,7 @@ function MasteryRows({ rows }: { rows: { topic: string; mastery: number }[] }) {
 
 export default function Analytics() {
   useEffect(() => {
-    document.title = 'Progress Analytics — Arc'
+    document.title = 'Evaluation Metrics — Arc'
   }, [])
 
   const [tab, setTab] = useState<TabId>('overview')
@@ -71,7 +71,7 @@ export default function Analytics() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Progress Analytics" description="Track your learning performance" />
+      <PageHeader title="Evaluation Metrics" description="Autonomous completion rate, recovery, scheduling accuracy, deadline adherence, and interventions" />
 
       <div role="tablist" aria-label="Analytics views" className="flex gap-1 overflow-x-auto">
         {tabs.map((t) => {
@@ -107,7 +107,7 @@ export default function Analytics() {
         {tab === 'overview' ? (
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card>
-              <CardHeader title="Your Learning Progress" subtitle="Daily completion of your 90-minute target" />
+              <CardHeader title="Task Completion Rate" subtitle="Daily autonomous execution performance against target SLA" />
               <div className="px-5 pb-5">
                 <LineSeries data={weekProgress} markerLabel={`${goal.completion}%`} />
                 <p className="num mt-4 border-t border-line pt-4 text-[13px] text-muted">
@@ -118,7 +118,7 @@ export default function Analytics() {
             </Card>
 
             <Card>
-              <CardHeader title="Top Topics" subtitle="Mastery across your attached material" />
+              <CardHeader title="Top Workflows" subtitle="Reliability across your active background pipelines" />
               <div className="px-5 pb-6">
                 <MasteryBars rows={topicMastery} />
               </div>
@@ -129,14 +129,14 @@ export default function Analytics() {
         {tab === 'topics' ? (
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card>
-              <CardHeader title="Topic Mastery" subtitle="Strength per subject, from quizzes and task outcomes" />
+              <CardHeader title="Workflow Reliability" subtitle="Success rate per workflow, from checkpoints and verification checks" />
               <div className="px-5 pb-6">
                 <MasteryRows rows={topicMastery} />
               </div>
             </Card>
 
             <Card>
-              <CardHeader title="Practice Focus" />
+              <CardHeader title="Optimization Focus" />
               <div className="px-5 pb-5">
                 <p className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
                   {analyticsSummary.weakTopic}
@@ -165,7 +165,7 @@ export default function Analytics() {
         {tab === 'performance' ? (
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card>
-              <CardHeader title="Score Trend" subtitle="Result of each assessment you have taken" />
+              <CardHeader title="Quality Score Trend" subtitle="Relevance and verification score across recent runs" />
               <div className="px-5 pb-5">
                 <LineSeries data={scoreSeries} showLegend={false} markerLabel={`${lastScore.score}%`} />
                 <p className="num mt-4 border-t border-line pt-4 text-[13px] text-muted">
@@ -213,7 +213,7 @@ export default function Analytics() {
           <Card>
             <CardHeader
               title="Agent Activity"
-              subtitle="What your study agent logged today"
+              subtitle="What your background agent executed and recovered today"
               action={
                 <Button variant="ghost" size="sm" onClick={() => setActivityNotice(true)}>
                   <RefreshCw size={15} aria-hidden="true" />

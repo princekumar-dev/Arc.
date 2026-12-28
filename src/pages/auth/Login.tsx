@@ -61,7 +61,7 @@ export default function Login() {
   return (
     <AuthShell
       title="Welcome Back!"
-      subtitle="Continue your learning journey."
+      subtitle="Sign in to supervise your background agents."
       footer={
         <>
           Don’t have an account?{' '}

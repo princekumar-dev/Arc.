@@ -224,7 +224,7 @@ export default function AgentCenter() {
       <PageHeader
         eyebrow="Execution"
         title="Agent Control Center"
-        description="Supervise your autonomous learning agents — live progress, checkpoints, failure recovery, and approvals."
+        description="Supervise your autonomous background agents — live progress, checkpoints, failure recovery, and approvals."
         action={
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
