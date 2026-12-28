@@ -249,7 +249,7 @@ export function AppShell() {
 
       <nav
         aria-label="Primary"
-        data-tour="sidebar-nav"
+        data-tour={isDesktop ? 'sidebar-nav' : undefined}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div className="flex h-full min-h-fit flex-col justify-evenly gap-2">
@@ -267,7 +267,13 @@ export function AppShell() {
                     key={item.to}
                     to={item.to}
                     end={item.end}
-                    data-tour={item.to === '/app/approvals' ? 'nav-approvals' : undefined}
+                    data-tour={
+                      isDesktop
+                        ? item.to === '/app'
+                          ? 'nav-dashboard'
+                          : `nav-${item.to.split('/').pop()}`
+                        : undefined
+                    }
                     className={({ isActive }) =>
                       `group flex items-center gap-2.5 rounded-control px-2.5 py-[clamp(4px,0.72vh,8px)] text-[13px] font-medium leading-tight transition-all duration-150 ${
                         isActive
@@ -479,7 +485,7 @@ export function AppShell() {
               </div>
 
               {/* Notifications */}
-              <div ref={bellRef} className="relative">
+              <div ref={bellRef} data-tour="topbar-bell" className="relative">
                 <button
                   type="button"
                   onClick={() => setBellOpen((v) => !v)}

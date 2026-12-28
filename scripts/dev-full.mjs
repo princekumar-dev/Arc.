@@ -34,7 +34,8 @@ function prefixStream(stream, label, color) {
 }
 
 function start(name, cmd, args, cwd, color) {
-  const child = spawn(cmd, args, {
+  const command = process.platform === 'win32' ? `${cmd} ${args.join(' ')}` : cmd
+  const child = spawn(command, process.platform === 'win32' ? [] : args, {
     cwd,
     shell: process.platform === 'win32',
     stdio: ['inherit', 'pipe', 'pipe'],
