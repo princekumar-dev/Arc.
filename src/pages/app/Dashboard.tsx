@@ -68,22 +68,34 @@ export default function Dashboard() {
   const displayName =
     live?.student?.fullName?.split(' ')[0] ||
     live?.student?.name ||
-    fallbackStudent.name
-  const activeGoals = live?.activeGoals ?? fallbackActiveGoals
-  const goalTitle = live?.goal?.title ?? fallbackGoal.title
-  const daysLeft = live?.goal?.daysLeft ?? fallbackGoal.daysLeft
-  const completion = live?.goal?.completion ?? fallbackGoal.completion
-  const queueCounts = live?.queueCounts ?? fallbackQueueCounts
-  const runningTask =
-    live?.runningTask ?? fallbackTasks.find((t) => t.status === 'running')
-  const totalTasks = live?.goal?.tasks?.length ?? fallbackTasks.length
-  const doneToday = queueCounts.completed
-  const weekProgress = live?.weekProgress ?? fallbackWeekProgress
-  const deadline = live?.nextDeadline ?? {
-    title: 'DSA Final Revision',
-    dueLabel: 'Dec 30, 2026',
-    daysLeft: fallbackGoal.daysLeft,
-  }
+    (() => {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem('arc-user') || 'null')
+        return saved?.fullName?.split(' ')[0] || saved?.name || fallbackStudent.name
+      } catch {
+        return fallbackStudent.name
+      }
+    })()
+  const activeGoals = live ? (live.activeGoals ?? 0) : fallbackActiveGoals
+  const goalTitle = live ? (live.goal?.title ?? 'No active objective yet') : fallbackGoal.title
+  const daysLeft = live ? (live.goal?.daysLeft ?? 0) : fallbackGoal.daysLeft
+  const completion = live ? (live.goal?.completion ?? 0) : fallbackGoal.completion
+  const queueCounts = live
+    ? (live.queueCounts ?? { completed: 0, running: 0, pending: 0, failed: 0 })
+    : fallbackQueueCounts
+  const runningTask = live
+    ? live.runningTask ?? null
+    : (fallbackTasks.find((t) => t.status === 'running') ?? null)
+  const totalTasks = live ? (live.goal?.tasks?.length ?? 0) : fallbackTasks.length
+  const doneToday = live ? queueCounts.completed : queueCounts.completed
+  const weekProgress = live ? (live.weekProgress ?? []) : fallbackWeekProgress
+  const deadline = live
+    ? live.nextDeadline ?? null
+    : {
+        title: 'DSA Final Revision',
+        dueLabel: 'Dec 30, 2026',
+        daysLeft: fallbackGoal.daysLeft,
+      }
 
   return (
     <div className="space-y-6">
@@ -138,7 +150,7 @@ export default function Dashboard() {
           <StatBlock
             label="Active Goals"
             value={activeGoals}
-            sub={`${goalTitle.slice(0, 38)} · due in ${daysLeft}d`}
+            sub={activeGoals > 0 ? `${goalTitle.slice(0, 38)} · due in ${daysLeft}d` : 'Assign an objective above to begin'}
             icon={<Target size={16} />}
             tone="blue"
           />
@@ -147,7 +159,7 @@ export default function Dashboard() {
         <Card className="p-5">
           <StatBlock
             label="Tasks Today"
-            value={tasksToday}
+            value={live ? queueCounts.running + queueCounts.pending + queueCounts.completed : tasksToday}
             sub={`${doneToday} of ${totalTasks} plan tasks finished`}
             icon={<CheckCircle2 size={16} />}
           />
@@ -197,10 +209,16 @@ export default function Dashboard() {
               <Flag size={16} />
             </GlyphPlate>
             <div className="min-w-0">
-              <p className="font-editorial text-[20px] leading-snug text-ink">{deadline.title}</p>
-              <p className="num mt-1 text-[12.5px] text-muted">{deadline.dueLabel}</p>
+              <p className="font-editorial text-[20px] leading-snug text-ink">
+                {deadline ? deadline.title : 'No upcoming deadlines'}
+              </p>
+              <p className="num mt-1 text-[12.5px] text-muted">
+                {deadline ? deadline.dueLabel : 'Create an objective to schedule'}
+              </p>
               <div className="mt-3">
-                <Pill tone="warning">{deadline.daysLeft} days left</Pill>
+                <Pill tone={deadline ? 'warning' : 'neutral'}>
+                  {deadline ? `${deadline.daysLeft} days left` : 'Clear schedule'}
+                </Pill>
               </div>
             </div>
           </div>

@@ -71,6 +71,19 @@ export function LineSeries({
   showLegend?: boolean
   markerLabel?: string
 }) {
+  if (!data || data.length === 0) {
+    return (
+      <div
+        className="flex w-full items-center justify-center rounded-control border border-dashed border-line bg-surface-soft/40 px-4 text-center"
+        style={{ height }}
+      >
+        <p className="text-[13px] text-muted">
+          No progress data yet — start an objective to track daily completion.
+        </p>
+      </div>
+    )
+  }
+
   const w = 640
   const padX = 36
   const padTop = 18
