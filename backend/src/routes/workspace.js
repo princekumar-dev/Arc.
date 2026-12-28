@@ -331,9 +331,21 @@ router.get('/reports/:id/download', async (req, res, next) => {
     const report = await Report.findOne({ _id: req.params.id, userId: req.user._id })
     if (!report) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Report not found.' } })
 
+    const taskLines =
+      Array.isArray(report.taskResults) && report.taskResults.length > 0
+        ? report.taskResults.map((t) => {
+            const deps = t.dependsOn?.length ? ` (after ${t.dependsOn.join(', ')})` : ''
+            const ckpt = t.checkpoint ? ` · checkpoint \`${t.checkpoint}\`` : ''
+            const header = `### [${t.taskId}] ${t.title}\n- **Status:** \`${t.status}\` · ${t.durationMin || 15}m${deps}${ckpt}`
+            return t.output ? `${header}\n\n${t.output}\n` : header
+          })
+        : ['_Detailed task breakdown is available for newly completed objectives._']
+
     const markdown = [
       `# Arc. — ${report.title}`,
       ``,
+      report.objectiveText ? `## Objective\n${report.objectiveText}\n` : '',
+      `## Summary`,
       `- **Date:** ${report.date}`,
       `- **Range:** ${report.range}`,
       `- **Tasks Completed:** ${report.tasksCompleted} / ${report.tasksPlanned}`,
@@ -341,10 +353,23 @@ router.get('/reports/:id/download', async (req, res, next) => {
       `- **Focus Hours:** ${report.focusHours} h`,
       ``,
       report.headline ? `> ${report.headline}` : '',
-    ].join('\n')
+      ``,
+      `## Executed Steps & Outcome`,
+      ...taskLines,
+      ``,
+      `## Status`,
+      `All scheduled tasks in this objective's dependency graph have been processed with persistent checkpoints.`,
+    ]
+      .filter((line) => line !== undefined)
+      .join('\n')
 
+    const safeFilename =
+      report.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'arc-completion-report'
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
-    res.setHeader('Content-Disposition', `attachment; filename="${report.title.toLowerCase().replace(/\s+/g, '-')}.md"`)
+    res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}.md"`)
     res.send(markdown)
   } catch (err) {
     next(err)

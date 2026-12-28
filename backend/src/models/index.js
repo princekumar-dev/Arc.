@@ -73,6 +73,7 @@ const taskSubSchema = new Schema(
       default: 'reading',
     },
     checkpoint: { type: String, default: null },
+    output: { type: String, default: '' },
   },
   { _id: false },
 )
@@ -242,12 +243,28 @@ const tutorThreadSchema = new Schema(
 const reportSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    goalId: { type: Schema.Types.ObjectId, ref: 'Goal', default: null },
     title: { type: String, required: true },
     range: { type: String, default: 'Dec 21 – Dec 27, 2026' },
     date: { type: String, required: true },
     pages: { type: Number, default: 4 },
     featured: { type: Boolean, default: false },
     headline: { type: String, default: '' },
+    objectiveText: { type: String, default: '' },
+    taskResults: {
+      type: [
+        {
+          taskId: String,
+          title: String,
+          status: String,
+          durationMin: Number,
+          dependsOn: [String],
+          checkpoint: String,
+          output: String,
+        },
+      ],
+      default: [],
+    },
     tasksCompleted: { type: Number, default: 0 },
     tasksPlanned: { type: Number, default: 0 },
     accuracy: { type: Number, default: 0 },

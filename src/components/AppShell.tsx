@@ -21,7 +21,8 @@ import {
 } from 'lucide-react'
 import { Logo } from './ui'
 import { ThemeToggle } from './ThemeToggle'
-import { notifications, student, tasks, today } from '../lib/data'
+import { arcApi } from '../lib/api'
+import { today } from '../lib/data'
 
 const SIDEBAR_KEY = 'arc-sidebar-collapsed'
 
@@ -55,7 +56,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: 'Oversight',
     items: [
-      { to: '/app/approvals', label: 'Approval Gates', icon: ShieldCheck, badge: 4 },
+      { to: '/app/approvals', label: 'Approval Gates', icon: ShieldCheck },
       { to: '/app/reports', label: 'Completion Reports', icon: FileText },
       { to: '/app/settings', label: 'Settings', icon: Settings },
     ],
@@ -70,13 +71,13 @@ interface SearchEntry {
   to: string
 }
 
-function buildSearchEntries(): SearchEntry[] {
+function buildSearchEntries(liveTasks: { title: string }[]): SearchEntry[] {
   const pages: SearchEntry[] = allNavItems.map((n) => ({
     label: n.label,
     hint: 'Page',
     to: n.to,
   }))
-  const taskEntries: SearchEntry[] = tasks.map((t) => ({
+  const taskEntries: SearchEntry[] = liveTasks.map((t) => ({
     label: t.title,
     hint: 'Task',
     to: '/app/agent',
@@ -97,6 +98,10 @@ export function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [bellOpen, setBellOpen] = useState(false)
+  const [pendingApprovals, setPendingApprovals] = useState(0)
+  const [liveCompletion, setLiveCompletion] = useState(0)
+  const [liveAction, setLiveAction] = useState('Idle — create your first objective')
+  const [liveTasks, setLiveTasks] = useState<{ title: string }[]>([])
   const [currentUser] = useState<{ fullName: string; initials: string; email: string }>(() => {
     try {
       const raw = window.localStorage.getItem('arc-user')
@@ -119,7 +124,7 @@ export function AppShell() {
     } catch {
       // ignore storage errors
     }
-    return { fullName: student.fullName, initials: student.initials, email: student.email }
+    return { fullName: 'Workspace User', initials: 'AR', email: '' }
   })
 
   const location = useLocation()
@@ -127,6 +132,36 @@ export function AppShell() {
   const searchRef = useRef<HTMLDivElement>(null)
   const bellRef = useRef<HTMLDivElement>(null)
   const dockRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    let active = true
+    const sync = () => {
+      arcApi
+        .dashboard()
+        .then((d: any) => {
+          if (!active || !d) return
+          setPendingApprovals(Number(d.pendingApprovals || 0))
+          setLiveCompletion(Number(d.goal?.completion || 0))
+          setLiveTasks(Array.isArray(d.goal?.tasks) ? d.goal.tasks : [])
+          if (d.runningTask?.title) {
+            setLiveAction(d.runningTask.title)
+          } else if (d.activeGoals > 0) {
+            setLiveAction(d.goal?.title || 'Monitoring active objective')
+          } else {
+            setLiveAction('Idle — create your first objective')
+          }
+        })
+        .catch(() => {
+          // keep clean empty state
+        })
+    }
+    sync()
+    const id = window.setInterval(sync, 5000)
+    return () => {
+      active = false
+      window.clearInterval(id)
+    }
+  }, [location.pathname])
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -169,10 +204,21 @@ export function AppShell() {
     }
   }, [])
 
-  const entries = buildSearchEntries().filter((e) =>
+  const entries = buildSearchEntries(liveTasks).filter((e) =>
     query.trim() ? e.label.toLowerCase().includes(query.trim().toLowerCase()) : true,
   )
-  const unread = notifications.filter((n) => n.unread).length
+  const liveNotifications =
+    pendingApprovals > 0
+      ? [
+          {
+            id: 'pending-approvals',
+            text: `${pendingApprovals} action${pendingApprovals === 1 ? '' : 's'} waiting at Approval Gates`,
+            time: 'Action required',
+            unread: true,
+          },
+        ]
+      : []
+  const unread = liveNotifications.length
 
   const sidebar = (isDesktop = false) => (
     <div className="flex h-full min-h-0 flex-col border-r border-navy-line bg-navy px-3 py-[clamp(6px,1.2vh,12px)] transition-colors duration-300">
@@ -245,7 +291,7 @@ export function AppShell() {
                             aria-label="Live"
                           />
                         ) : null}
-                        {'badge' in item && item.badge ? (
+                        {item.to === '/app/approvals' && pendingApprovals > 0 ? (
                           <span
                             className={`num inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[9.5px] font-semibold ${
                               isActive
@@ -253,7 +299,7 @@ export function AppShell() {
                                 : 'bg-navy-line text-on-navy'
                             }`}
                           >
-                            {item.badge}
+                            {pendingApprovals}
                           </span>
                         ) : null}
                       </>
@@ -275,14 +321,17 @@ export function AppShell() {
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-success nn-pulse-soft" aria-hidden="true" />
             <span className="num text-[10px] uppercase tracking-[0.07em] text-on-navy">
-              Agent active
+              {liveCompletion > 0 ? 'Agent active' : 'Agent ready'}
             </span>
           </div>
-          <span className="num text-[10px] font-semibold text-on-navy-muted">78%</span>
+          <span className="num text-[10px] font-semibold text-on-navy-muted">{liveCompletion}%</span>
         </div>
-        <p className="mt-0.5 truncate text-[11.5px] text-on-navy-muted">Weekly report pipeline running</p>
+        <p className="mt-0.5 truncate text-[11.5px] text-on-navy-muted">{liveAction}</p>
         <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-navy-line">
-          <div className="h-full w-[78%] rounded-full bg-primary transition-[width] duration-500" />
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-500"
+            style={{ width: `${liveCompletion}%` }}
+          />
         </div>
       </NavLink>
 
@@ -447,20 +496,26 @@ export function AppShell() {
                     <div className="border-b border-line px-4 py-3">
                       <p className="text-[13.5px] font-semibold text-ink">Notifications</p>
                     </div>
-                    <ul className="divide-y divide-line">
-                      {notifications.map((n) => (
-                        <li key={n.id} className="flex gap-3 px-4 py-3">
-                          <span
-                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.unread ? 'bg-primary' : 'bg-line-strong'}`}
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0">
-                            <p className="text-[13px] leading-snug text-ink">{n.text}</p>
-                            <p className="num mt-1 text-[11px] text-muted">{n.time}</p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    {liveNotifications.length > 0 ? (
+                      <ul className="divide-y divide-line">
+                        {liveNotifications.map((n) => (
+                          <li key={n.id} className="flex gap-3 px-4 py-3">
+                            <span
+                              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.unread ? 'bg-primary' : 'bg-line-strong'}`}
+                              aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-[13px] leading-snug text-ink">{n.text}</p>
+                              <p className="num mt-1 text-[11px] text-muted">{n.time}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="px-4 py-6 text-center text-[13px] text-muted">
+                        You're all caught up — no notifications yet.
+                      </p>
+                    )}
                     <div className="border-t border-line px-4 py-2.5">
                       <NavLink to="/app/settings" className="text-[12.5px] font-medium text-primary hover:underline">
                         Notification settings
@@ -556,7 +611,7 @@ export function AppShell() {
                               aria-label="Live"
                             />
                           ) : null}
-                          {item.badge ? (
+                          {item.to === '/app/approvals' && pendingApprovals > 0 ? (
                             <span
                               className={`num inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[9.5px] font-semibold ${
                                 isActive
@@ -564,7 +619,7 @@ export function AppShell() {
                                   : 'bg-navy-line text-on-navy'
                               }`}
                             >
-                              {item.badge}
+                              {pendingApprovals}
                             </span>
                           ) : null}
                         </>
@@ -585,13 +640,13 @@ export function AppShell() {
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-success nn-pulse-soft" aria-hidden="true" />
                 <span className="num text-[10px] uppercase tracking-[0.07em] text-on-navy">
-                  Agent active
+                  {liveCompletion > 0 ? 'Agent active' : 'Agent ready'}
                 </span>
               </span>
-              <span className="num text-[10px] font-semibold text-on-navy-muted">78%</span>
+              <span className="num text-[10px] font-semibold text-on-navy-muted">{liveCompletion}%</span>
             </div>
             <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-navy-line">
-              <div className="h-full w-[78%] rounded-full bg-primary" />
+              <div className="h-full rounded-full bg-primary" style={{ width: `${liveCompletion}%` }} />
             </div>
           </NavLink>
         </div>

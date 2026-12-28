@@ -14,12 +14,8 @@ import {
 import { Button, Card, CardHeader, GlyphPlate, PageHeader, Pill, StatBlock } from '../../components/ui'
 import { LineSeries, ProgressRing, TaskBar } from '../../components/charts'
 import { NewObjectiveCard } from '../../components/NewObjectiveCard'
+import { OnboardingTour, ReplayTourButton } from '../../components/OnboardingTour'
 import { arcApi } from '../../lib/api'
-import {
-  agentStatus,
-  student as fallbackStudent,
-  tasksToday,
-} from '../../lib/data'
 
 const quickActions = [
   { label: 'Schedule Task', hint: 'Task Scheduler', icon: Target, to: '/app/planner' },
@@ -29,7 +25,7 @@ const quickActions = [
 ]
 
 interface DashboardLiveData {
-  student?: { fullName?: string; name?: string }
+  student?: { fullName?: string; name?: string; email?: string }
   activeGoals?: number
   goal?: { title: string; daysLeft: number; completion: number; tasks?: Array<{ status: string; title: string; progress?: number }> } | null
   runningTask?: { title: string; progress?: number } | null
@@ -44,6 +40,8 @@ export default function Dashboard() {
   }, [])
 
   const [live, setLive] = useState<DashboardLiveData | null>(null)
+  const [tourOpen, setTourOpen] = useState(false)
+  const [highlightObjective, setHighlightObjective] = useState(false)
 
   function loadLive() {
     arcApi
@@ -62,17 +60,37 @@ export default function Dashboard() {
     return () => window.clearInterval(id)
   }, [])
 
+  const userEmail = (() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('arc-user') || 'null')
+      return saved?.email || live?.student?.email || 'guest'
+    } catch {
+      return live?.student?.email || 'guest'
+    }
+  })()
+
   const displayName =
     live?.student?.fullName?.split(' ')[0] ||
     live?.student?.name ||
     (() => {
       try {
         const saved = JSON.parse(window.localStorage.getItem('arc-user') || 'null')
-        return saved?.fullName?.split(' ')[0] || saved?.name || fallbackStudent.name
+        return saved?.fullName?.split(' ')[0] || saved?.name || 'there'
       } catch {
-        return fallbackStudent.name
+        return 'there'
       }
     })()
+
+  function focusObjectiveCard() {
+    const el = document.getElementById('first-objective-card')
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      setHighlightObjective(true)
+      const textarea = el.querySelector('textarea')
+      window.setTimeout(() => textarea?.focus(), 350)
+      window.setTimeout(() => setHighlightObjective(false), 3200)
+    }
+  }
   const activeGoals = live?.activeGoals ?? 0
   const goalTitle = live?.goal?.title ?? 'No active objective yet'
   const daysLeft = live?.goal?.daysLeft ?? 0
@@ -86,18 +104,24 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      <OnboardingTour
+        userKey={userEmail}
+        forceOpen={tourOpen}
+        onClose={() => setTourOpen(false)}
+        onStartTask={focusObjectiveCard}
+      />
+
       <PageHeader
         eyebrow="Overview"
         title={`Good afternoon, ${displayName}`}
         description="Your autonomous background agent is planning, scheduling, and executing your active objectives."
         action={
           <div className="flex items-center gap-2.5">
-            <Link to="/app/planner">
-              <Button size="sm">
-                <Plus size={15} aria-hidden="true" />
-                New Objective
-              </Button>
-            </Link>
+            <ReplayTourButton onClick={() => setTourOpen(true)} />
+            <Button size="sm" onClick={focusObjectiveCard}>
+              <Plus size={15} aria-hidden="true" />
+              New Objective
+            </Button>
           </div>
         }
       />
@@ -112,11 +136,13 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-success nn-pulse-soft" aria-hidden="true" />
               <p className="num text-[11px] uppercase tracking-[0.08em] text-on-navy-muted">
-                {agentStatus.state} · {agentStatus.checkpoint}
+                {runningTask ? 'Running' : 'Ready'}
               </p>
             </div>
             <p className="mt-0.5 truncate text-[14.5px] font-medium text-on-navy">
-              Working on: {runningTask?.title ?? 'Idle — awaiting objective'} ({runningTask?.progress ?? 0}%)
+              {runningTask
+                ? `Working on: ${runningTask.title} (${runningTask.progress ?? 0}%)`
+                : 'Idle — assign your first objective below to start the agent'}
             </p>
           </div>
         </div>
@@ -129,7 +155,14 @@ export default function Dashboard() {
       </div>
 
       {/* ── Natural-Language Objective Creator (wired to MongoDB Atlas) */}
-      <NewObjectiveCard onCreated={() => loadLive()} />
+      <div
+        id="first-objective-card"
+        className={`rounded-card transition-all duration-300 ${
+          highlightObjective ? 'ring-2 ring-primary ring-offset-2 ring-offset-ground' : ''
+        }`}
+      >
+        <NewObjectiveCard onCreated={() => loadLive()} />
+      </div>
 
       {/* ── Headline KPI numbers ─────────────────────────────── */}
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -146,8 +179,8 @@ export default function Dashboard() {
         <Card className="p-5">
           <StatBlock
             label="Tasks Today"
-            value={live ? queueCounts.running + queueCounts.pending + queueCounts.completed : tasksToday}
-            sub={`${doneToday} of ${totalTasks} plan tasks finished`}
+            value={queueCounts.running + queueCounts.pending + queueCounts.completed}
+            sub={totalTasks > 0 ? `${doneToday} of ${totalTasks} plan tasks finished` : 'No tasks queued yet'}
             icon={<CheckCircle2 size={16} />}
           />
         </Card>

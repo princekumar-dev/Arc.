@@ -130,7 +130,7 @@ function decomposeObjective(title = '', description = '', schedule = 'now') {
       { taskId: 't2', title: 'Evaluate relevance & rank findings', status: 'queued', progress: 0, durationMin: 10, dependsOn: ['t1'], dueLabel: 'After t1', type: 'practice' },
       { taskId: 't3', title: 'Synthesize key findings summary', status: 'pending', progress: 0, durationMin: 14, dependsOn: ['t2'], dueLabel: 'After t2', type: 'writing' },
       { taskId: 't4', title: 'Generate PDF completion report', status: 'pending', progress: 0, durationMin: 6, dependsOn: ['t3'], dueLabel: 'After t3', type: 'report' },
-      { taskId: 't5', title: 'Approval gate: send digest email', status: 'waiting_approval', progress: 0, durationMin: 2, dependsOn: ['t4'], dueLabel: 'Needs approval', type: 'writing' },
+      { taskId: 't5', title: 'Approval gate: send digest email', status: 'pending', progress: 0, durationMin: 2, dependsOn: ['t4'], dueLabel: 'Needs approval', type: 'writing' },
     ]
   }
 

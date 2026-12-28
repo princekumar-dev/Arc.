@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import { Agent, Approval, Decision, Goal, Report, User } from '../models/index.js'
 import { computeActionHash } from './dag.js'
+import { callLlm, isLlmConfigured } from './llm.js'
 
 const TICK_MS = 4000
 const SENSITIVE_RE = /\b(send|email|publish|submit|notify|deploy|delete|release|approval)\b/i
@@ -72,7 +73,35 @@ async function tickUserGoals(user) {
           title: approvalTitle,
         }).sort({ createdAt: -1 })
 
-        if (gate?.status === 'approved') {
+        if (!gate) {
+          const depsMet = (task.dependsOn || []).every((depId) => {
+            const dep = byId.get(depId)
+            return dep && (dep.status === 'completed' || dep.status === 'cancelled')
+          })
+          if (depsMet) {
+            const impact = `Finalizes step ${task.taskId} for objective "${goal.title}"`
+            const risk = 'sensitive'
+            await Approval.create({
+              userId: user._id,
+              agent: 'Execution agent',
+              title: approvalTitle,
+              rationale: `Paused before finalizing "${task.title}" because it involves an external or irreversible output.`,
+              impact,
+              preview: `Objective: ${goal.title} · Checkpoint: ${task.checkpoint || makeCheckpoint()}`,
+              risk,
+              actionHash: computeActionHash({ title: approvalTitle, impact, risk }),
+              requestedLabel: 'Just now',
+              status: 'pending',
+            })
+            await Decision.create({
+              userId: user._id,
+              time: nowTimeLabel(),
+              agent: 'Execution agent',
+              decision: `Paused for human approval: "${task.title}"`,
+              state: 'pending',
+            })
+          }
+        } else if (gate.status === 'approved') {
           task.status = 'completed'
           task.progress = 100
           task.checkpoint = makeCheckpoint()
@@ -119,21 +148,17 @@ async function tickUserGoals(user) {
           status: 'pending',
         })
         if (!existingGate) {
-          const payload = {
-            goalId: String(goal._id),
-            taskId: task.taskId,
-            title: task.title,
-            action: 'sensitive_step',
-          }
+          const impact = `Finalizes step ${task.taskId} for objective "${goal.title}"`
+          const risk = 'sensitive'
           await Approval.create({
             userId: user._id,
             agent: 'Execution agent',
             title: approvalTitle,
             rationale: `Paused before finalizing "${task.title}" because it involves an external or irreversible output.`,
-            impact: `Finalizes step ${task.taskId} for objective "${goal.title}"`,
+            impact,
             preview: `Objective: ${goal.title} · Checkpoint: ${task.checkpoint}`,
-            risk: 'sensitive',
-            actionHash: computeActionHash(payload),
+            risk,
+            actionHash: computeActionHash({ title: approvalTitle, impact, risk }),
             requestedLabel: 'Just now',
             status: 'pending',
           })
@@ -151,12 +176,33 @@ async function tickUserGoals(user) {
       }
 
       if (nextProgress >= 100) {
+        if (!task.output && isLlmConfigured()) {
+          const priorContext = (task.dependsOn || [])
+            .map((depId) => byId.get(depId))
+            .filter((d) => d && d.output)
+            .map((d) => `[${d.taskId} ${d.title}]:\n${d.output}`)
+            .join('\n\n')
+          const aiOutput = await callLlm({
+            system:
+              'You are Arc, an autonomous background task execution agent. Produce a concise, concrete, actionable result (4-8 bullet points or a short summary) for the assigned step. No filler.',
+            prompt: [
+              `Objective: ${goal.title}`,
+              `Current Step (${task.taskId}): ${task.title}`,
+              priorContext ? `Previous step outputs:\n${priorContext}` : '',
+            ]
+              .filter(Boolean)
+              .join('\n\n'),
+          })
+          if (aiOutput) {
+            task.output = aiOutput
+          }
+        }
         task.status = 'completed'
         await Decision.create({
           userId: user._id,
           time: nowTimeLabel(),
           agent: 'Execution agent',
-          decision: `Completed "${task.title}" · checkpoint ${task.checkpoint}`,
+          decision: `Completed "${task.title}" · checkpoint ${task.checkpoint}${task.output ? ' (AI output saved)' : ''}`,
           state: 'auto',
         })
       }
@@ -194,12 +240,23 @@ async function tickUserGoals(user) {
         })
         await Report.create({
           userId: user._id,
+          goalId: goal._id,
           title: `${goal.title.slice(0, 56)} — Completion Report`,
           range: `${todayLabel}`,
           date: todayLabel,
           pages: Math.max(2, Math.ceil(goal.tasks.length / 2)),
           featured: true,
           headline: `Autonomously completed ${doneCount} of ${goal.tasks.length} DAG tasks with persistent checkpoints.`,
+          objectiveText: goal.title,
+          taskResults: goal.tasks.map((t) => ({
+            taskId: t.taskId,
+            title: t.title,
+            status: t.status,
+            durationMin: t.durationMin || 15,
+            dependsOn: t.dependsOn || [],
+            checkpoint: t.checkpoint || '',
+            output: t.output || '',
+          })),
           tasksCompleted: doneCount,
           tasksPlanned: goal.tasks.length,
           accuracy: 96,

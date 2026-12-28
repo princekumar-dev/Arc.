@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button, Pill } from '../../components/ui'
+import { arcApi } from '../../lib/api'
 import { documents, subjects, tutorSuggestions } from '../../lib/data'
 
 interface Message {
@@ -35,137 +36,17 @@ interface Thread {
   messages: Message[]
 }
 
-const INITIAL_THREADS: Thread[] = [
-  {
-    id: 'th-bst',
-    title: 'BST Inorder & Balance',
-    subject: 'DSA',
-    group: 'Today',
-    messages: [
-      {
-        id: 'm1',
-        role: 'user',
-        time: '11:02',
-        text: 'Why does an inorder traversal of a BST come out sorted?',
-      },
-      {
-        id: 'm2',
-        role: 'assistant',
-        time: '11:02',
-        text: 'Inorder visits left subtree → node → right subtree. In a Binary Search Tree every value in the left subtree is smaller and every value in the right subtree is larger, so each node is emitted after everything smaller and before everything larger — sorted by construction.',
-      },
-      {
-        id: 'm3',
-        role: 'user',
-        time: '11:04',
-        text: 'And if the tree is unbalanced?',
-      },
-      {
-        id: 'm4',
-        role: 'assistant',
-        time: '11:04',
-        text: 'The order is still sorted — balance only changes cost. A skewed tree degrades to O(n) per operation instead of O(log n), which is exactly why self-balancing trees like AVL and Red-Black exist.',
-        code: `void inorder(Node* root) {
-  if (!root) return;
-  inorder(root->left);
-  cout << root->val << " ";
-  inorder(root->right);
-}`,
-      },
-    ],
-  },
-  {
-    id: 'th-dp',
-    title: 'Dynamic Programming Basics',
-    subject: 'DSA',
-    group: 'Today',
-    messages: [
-      {
-        id: 'd1',
-        role: 'user',
-        time: '09:18',
-        text: 'Explain dynamic programming with a simple example.',
-      },
-      {
-        id: 'd2',
-        role: 'assistant',
-        time: '09:18',
-        text: 'Dynamic programming solves problems with overlapping subproblems by caching results instead of recomputing them. Fibonacci drops from O(2ⁿ) down to O(n) with memoisation.',
-        code: `int fib(int n, vector<int>& memo) {
-  if (n <= 1) return n;
-  if (memo[n] != -1) return memo[n];
-  return memo[n] = fib(n - 1, memo) + fib(n - 2, memo);
-}`,
-      },
-    ],
-  },
-  {
-    id: 'th-dbms',
-    title: 'DBMS Normalization (3NF)',
-    subject: 'DBMS',
-    group: 'Previous 7 days',
-    messages: [
-      {
-        id: 'b1',
-        role: 'user',
-        time: 'Dec 25',
-        text: 'What is the quickest way to check if a table is in 3NF?',
-      },
-      {
-        id: 'b2',
-        role: 'assistant',
-        time: 'Dec 25',
-        text: 'Confirm it is already in 2NF, then check every non-prime attribute: none should depend transitively on a candidate key (no A → B → C where B is not a superkey).',
-      },
-    ],
-  },
-  {
-    id: 'th-graph',
-    title: 'Shortest Path: Dijkstra vs BFS',
-    subject: 'DSA',
-    group: 'Previous 7 days',
-    messages: [
-      {
-        id: 'g1',
-        role: 'user',
-        time: 'Dec 22',
-        text: 'When should I use BFS instead of Dijkstra?',
-      },
-      {
-        id: 'g2',
-        role: 'assistant',
-        time: 'Dec 22',
-        text: 'Use BFS when all edges have equal weight (unweighted graphs) — it runs in O(V + E). Switch to Dijkstra with a min-heap whenever edge weights differ and are non-negative.',
-      },
-    ],
-  },
-]
-
-function makeSimulatedReply(prompt: string, subject: string): string {
-  const lower = prompt.toLowerCase()
-  if (lower.includes('simpler')) {
-    return 'Think of it like looking up a word in a dictionary: each page check cuts the remaining words in half, so even a huge dictionary only takes a handful of steps.'
-  }
-  if (lower.includes('example')) {
-    return 'Imagine inserting [40, 20, 60, 10, 30]. Reading left → root → right always outputs 10, 20, 30, 40, 60 in ascending order.'
-  }
-  if (lower.includes('practice') || lower.includes('problem')) {
-    return `Here are 3 quick ${subject} practice prompts:\n1. Trace inorder traversal on a skewed tree.\n2. Identify the time complexity of finding the kth smallest node.\n3. Compare recursive vs iterative stack memory.`
-  }
-  return `Queued context lookup for "${subject}". Arc indexes your uploaded sources and links verified outputs back to active workflows.`
-}
-
 function nowLabel(): string {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
 export default function Tutor() {
   useEffect(() => {
-    document.title = 'Agent Console — Arc'
+    document.title = 'Agent Console â€” Arc'
   }, [])
 
-  const [threads, setThreads] = useState<Thread[]>(INITIAL_THREADS)
-  const [activeId, setActiveId] = useState<string>(INITIAL_THREADS[0].id)
+  const [threads, setThreads] = useState<Thread[]>([])
+  const [activeId, setActiveId] = useState<string>('')
   const [historyQuery, setHistoryQuery] = useState('')
   const [historyDrawer, setHistoryDrawer] = useState(false)
   const [draft, setDraft] = useState('')
@@ -181,62 +62,117 @@ export default function Tutor() {
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const timerRef = useRef<number | null>(null)
 
-  const activeThread = threads.find((t) => t.id === activeId) ?? threads[0]
+  function mapThread(raw: any): Thread {
+    return {
+      id: raw._id || raw.id,
+      title: raw.title || 'New agent thread',
+      subject: raw.subject || 'DSA',
+      group: raw.group || 'Today',
+      messages: (raw.messages || []).map((m: any) => ({
+        id: m._id || m.id || `m-${Math.random()}`,
+        role: m.role,
+        text: m.text,
+        time: m.time || nowLabel(),
+        code: m.code || undefined,
+        savedToNotes: Boolean(m.savedToNotes),
+      })),
+    }
+  }
+
+  useEffect(() => {
+    arcApi.tutor
+      .threads()
+      .then((res: any) => {
+        const list = Array.isArray(res?.threads) ? res.threads.map(mapThread) : []
+        if (list.length > 0) {
+          setThreads(list)
+          setActiveId(list[0].id)
+          setActiveSubject(list[0].subject)
+        } else {
+          arcApi.tutor
+            .createThread({ title: 'New agent thread', subject: 'DSA' })
+            .then((created: any) => {
+              const t = mapThread(created)
+              setThreads([t])
+              setActiveId(t.id)
+            })
+            .catch(() => {})
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const activeThread = threads.find((t) => t.id === activeId) ?? threads[0] ?? {
+    id: 'loading',
+    title: 'New agent thread',
+    subject: activeSubject,
+    group: 'Today' as const,
+    messages: [],
+  }
   const savedNotesCount = threads.reduce(
     (sum, t) => sum + t.messages.filter((m) => m.savedToNotes).length,
     0,
   )
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    }
-  }, [])
-
-  useEffect(() => {
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [activeThread.id, activeThread.messages.length, thinking])
 
-  function startNewChat() {
-    const id = `th-${Date.now()}`
-    const newThread: Thread = {
-      id,
-      title: 'New agent thread',
-      subject: activeSubject,
-      group: 'Today',
-      messages: [],
+  async function startNewChat() {
+    try {
+      const created: any = await arcApi.tutor.createThread({
+        title: 'New agent thread',
+        subject: activeSubject,
+      })
+      const newThread = mapThread(created)
+      setThreads((prev) => [newThread, ...prev])
+      setActiveId(newThread.id)
+      setHistoryDrawer(false)
+      textareaRef.current?.focus()
+    } catch {
+      setExportNote('Could not create a new chat thread. Check that the backend is running.')
     }
-    setThreads((prev) => [newThread, ...prev])
-    setActiveId(id)
-    setHistoryDrawer(false)
-    textareaRef.current?.focus()
   }
 
-  function deleteThread(id: string) {
+  async function deleteThread(id: string) {
+    try {
+      await arcApi.tutor.deleteThread(id)
+    } catch {
+      // ignore if already removed
+    }
     setThreads((prev) => {
       const next = prev.filter((t) => t.id !== id)
       if (!next.length) {
-        const fresh: Thread = {
-          id: `th-${Date.now()}`,
-          title: 'New agent thread',
-          subject: activeSubject,
-          group: 'Today',
-          messages: [],
-        }
-        setActiveId(fresh.id)
-        return [fresh]
+        void startNewChat()
+        return []
       }
       if (activeId === id) setActiveId(next[0].id)
       return next
     })
   }
 
-  function sendPrompt(textInput?: string) {
+  async function sendPrompt(textInput?: string) {
     const text = (textInput ?? draft).trim()
     if (!text || thinking) return
+
+    let threadId = activeThread.id
+    if (threadId === 'loading') {
+      try {
+        const created: any = await arcApi.tutor.createThread({
+          title: text.slice(0, 34),
+          subject: activeSubject,
+        })
+        const t = mapThread(created)
+        setThreads([t])
+        setActiveId(t.id)
+        threadId = t.id
+      } catch {
+        setExportNote('Could not reach the Arc API.')
+        return
+      }
+    }
 
     const userMsg: Message = {
       id: `u-${Date.now()}`,
@@ -245,15 +181,12 @@ export default function Tutor() {
       text,
     }
 
-    const threadId = activeThread.id
-    const subj = activeThread.subject
-
     setThreads((prev) =>
       prev.map((t) => {
         if (t.id !== threadId) return t
         const nextTitle =
           t.messages.length === 0
-            ? text.slice(0, 34) + (text.length > 34 ? '…' : '')
+            ? text.slice(0, 34) + (text.length > 34 ? 'â€¦' : '')
             : t.title
         return { ...t, title: nextTitle, messages: [...t.messages, userMsg] }
       }),
@@ -261,19 +194,17 @@ export default function Tutor() {
 
     if (!textInput) setDraft('')
     setThinking(true)
+    setExportNote(null)
 
-    timerRef.current = window.setTimeout(() => {
-      const replyMsg: Message = {
-        id: `a-${Date.now()}`,
-        role: 'assistant',
-        time: nowLabel(),
-        text: makeSimulatedReply(text, subj),
-      }
-      setThreads((prev) =>
-        prev.map((t) => (t.id === threadId ? { ...t, messages: [...t.messages, replyMsg] } : t)),
-      )
+    try {
+      const res: any = await arcApi.tutor.sendMessage(threadId, text)
+      const updated = mapThread(res?.thread || res)
+      setThreads((prev) => prev.map((t) => (t.id === threadId ? updated : t)))
+    } catch (err) {
+      setExportNote(err instanceof Error ? err.message : 'Failed to get AI reply.')
+    } finally {
       setThinking(false)
-    }, 850)
+    }
   }
 
   function onSubmit(e: FormEvent) {
@@ -341,7 +272,7 @@ export default function Tutor() {
             type="search"
             value={historyQuery}
             onChange={(e) => setHistoryQuery(e.target.value)}
-            placeholder="Search history…"
+            placeholder="Search historyâ€¦"
             aria-label="Search chat history"
             className="h-8.5 w-full rounded-full border border-line bg-surface-elevated pl-8.5 pr-3 text-[12.5px] text-ink placeholder:text-muted/80 focus:border-primary focus:outline-none"
           />
@@ -416,12 +347,12 @@ export default function Tutor() {
 
   return (
     <div className="relative flex h-[calc(100dvh-7.25rem)] min-h-[540px] w-full overflow-hidden rounded-card border border-line bg-surface shadow-card">
-      {/* ── Desktop Left History Sidebar ──────────────────────── */}
+      {/* â”€â”€ Desktop Left History Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <aside className="hidden w-[250px] shrink-0 border-r border-line lg:block">
         {historyPanel}
       </aside>
 
-      {/* ── Mobile History Drawer ─────────────────────────────── */}
+      {/* â”€â”€ Mobile History Drawer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {historyDrawer ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
@@ -444,7 +375,7 @@ export default function Tutor() {
         </div>
       ) : null}
 
-      {/* ── Center Chat Stage (fixed header + scroll thread + fixed composer) */}
+      {/* â”€â”€ Center Chat Stage (fixed header + scroll thread + fixed composer) */}
       <section className="flex min-w-0 flex-1 flex-col bg-surface-elevated/40">
         {/* Top chat bar */}
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-md sm:px-5">
@@ -462,7 +393,7 @@ export default function Tutor() {
                 {activeThread.title}
               </h1>
               <p className="num text-[10.5px] text-muted">
-                Arc Tutor · grounded in{' '}
+                Arc Tutor Â· grounded in{' '}
                 {Object.values(checkedDocs).filter(Boolean).length} notes
               </p>
             </div>
@@ -725,7 +656,7 @@ export default function Tutor() {
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={`Ask anything about ${activeSubject}… (Enter to send)`}
+                placeholder={`Ask anything about ${activeSubject}â€¦ (Enter to send)`}
                 className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-[14.5px] leading-snug text-ink placeholder:text-muted/80 focus:outline-none"
               />
 
@@ -746,7 +677,7 @@ export default function Tutor() {
         </div>
       </section>
 
-      {/* ── Right Context Rail (xl+ screens) ──────────────────── */}
+      {/* â”€â”€ Right Context Rail (xl+ screens) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <aside className="hidden w-[264px] shrink-0 flex-col border-l border-line bg-surface p-4 xl:flex">
         <div className="flex items-center justify-between">
           <p className="text-[13.5px] font-semibold text-ink">Execution context</p>

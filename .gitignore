@@ -19,6 +19,7 @@ pnpm-debug.log*
 .env.local
 .env.*.local
 backend/.env
+backend/env
 backend/node_modules
 backend/storage
 .vscode/*
