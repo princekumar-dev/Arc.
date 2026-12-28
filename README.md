@@ -8,6 +8,11 @@
 
 Convert high-level objectives into validated dependency graphs, schedule delayed background workflows, recover from interruptions with persistent checkpoints, and pause for human approval only when necessary.
 
+[![PS09](https://img.shields.io/badge/PS09-Autonomous_Background_Agent-0D7377?style=flat-square)](https://github.com/princekumar-dev/Arc.)
+[![DAG](https://img.shields.io/badge/Scheduling-Task_DAG-24598A?style=flat-square)](https://github.com/princekumar-dev/Arc.)
+[![Recovery](https://img.shields.io/badge/Resilience-Checkpoint_Recovery-2D6A4F?style=flat-square)](https://github.com/princekumar-dev/Arc.)
+[![Approvals](https://img.shields.io/badge/Oversight-Human--in--the--Loop-7A4F6B?style=flat-square)](https://github.com/princekumar-dev/Arc.)
+
 [![React](https://img.shields.io/badge/React-19-0D7377?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-24598A?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7-0F1E22?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
