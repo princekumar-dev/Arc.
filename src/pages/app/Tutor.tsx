@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { Button, Pill } from '../../components/ui'
 import { arcApi } from '../../lib/api'
-import { documents, subjects, tutorSuggestions } from '../../lib/data'
+import { subjects, tutorSuggestions } from '../../lib/data'
 
 interface Message {
   id: string
@@ -53,11 +53,7 @@ export default function Tutor() {
   const [thinking, setThinking] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [activeSubject, setActiveSubject] = useState<string>('DSA')
-  const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({
-    d1: true,
-    d2: false,
-    d6: true,
-  })
+  const [checkedDocs] = useState<Record<string, boolean>>({})
   const [exportNote, setExportNote] = useState<string | null>(null)
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -637,9 +633,9 @@ export default function Tutor() {
               <button
                 type="button"
                 aria-label="Attach context source"
-                title="Indexed notes are toggled in the context panel"
+                title="Upload real sources in Sources & Context"
                 onClick={() =>
-                  setExportNote('Attached active note: DSA_Notes.pdf (demo).')
+                  setExportNote('Upload files in Sources & Context to attach them to your workspace.')
                 }
                 className="mb-0.5 inline-flex h-8.5 w-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-soft hover:text-ink"
               >
@@ -685,40 +681,18 @@ export default function Tutor() {
         </div>
 
         <div className="mt-4 rounded-control border border-line bg-surface-soft/70 p-3.5">
-          <p className="num text-[10px] uppercase tracking-[0.08em] text-muted">Linked goal</p>
-          <p className="mt-1 text-[13.5px] font-semibold text-ink">Prepare for DSA Exam</p>
-          <p className="mt-0.5 text-[12px] text-muted">Focus: Tree traversals</p>
+          <p className="num text-[10px] uppercase tracking-[0.08em] text-muted">Active workspace</p>
+          <p className="mt-1 text-[13.5px] font-semibold text-ink">Connected to OpenRouter LLM</p>
+          <p className="mt-0.5 text-[12px] text-muted">Messages persist in MongoDB</p>
         </div>
 
         <div className="mt-5 flex-1 overflow-y-auto">
           <p className="num mb-2.5 text-[10px] uppercase tracking-[0.08em] text-muted">
-            Grounded notes
+            Grounded sources
           </p>
-          <ul className="space-y-2">
-            {documents.slice(0, 3).map((doc) => {
-              const checked = Boolean(checkedDocs[doc.id])
-              return (
-                <li key={doc.id}>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-control border border-line bg-surface-elevated p-2.5 transition-colors hover:border-line-strong">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        setCheckedDocs((prev) => ({ ...prev, [doc.id]: !prev[doc.id] }))
-                      }
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
-                    />
-                    <span className="min-w-0">
-                      <span className="block truncate text-[12.5px] font-medium text-ink">
-                        {doc.name}
-                      </span>
-                      <span className="num block text-[10.5px] text-muted">{doc.size}</span>
-                    </span>
-                  </label>
-                </li>
-              )
-            })}
-          </ul>
+          <p className="rounded-control border border-dashed border-line bg-surface-elevated p-3 text-[12px] leading-relaxed text-muted">
+            No demo files loaded. Upload your own documents in <span className="font-medium text-ink">Sources &amp; Context</span>.
+          </p>
         </div>
 
         <div className="mt-4 border-t border-line pt-3.5">
