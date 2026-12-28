@@ -395,14 +395,32 @@ function rgbToHex(r: number, g: number, b: number): string {
   return `#${to(r)}${to(g)}${to(b)}`
 }
 
-function clearInlineThemeVars() {
+let lastRenderedTokens: TokenMap | null = null
+let activeReturnRaf: number | null = null
+
+export function clearInlineThemeVars() {
   const root = document.documentElement.style
   for (const key of TOKEN_KEYS) {
     root.removeProperty(CSS_VAR_MAP[key])
   }
+  lastRenderedTokens = null
+}
+
+function getSavedAccent(): AccentKey {
+  try {
+    const saved = window.localStorage.getItem('arc-accent') as AccentKey | null
+    if (saved && ALL_ACCENTS.includes(saved)) return saved
+  } catch {
+    // ignore storage errors
+  }
+  return 'teal'
 }
 
 export function applyAccent(next: AccentKey, persist = true) {
+  if (activeReturnRaf !== null) {
+    window.cancelAnimationFrame(activeReturnRaf)
+    activeReturnRaf = null
+  }
   clearInlineThemeVars()
   if (next === 'teal') {
     document.documentElement.removeAttribute('data-accent')
@@ -452,17 +470,61 @@ export function AmbientThemeEngine() {
       }
 
       if (!enabled) {
-        document.documentElement.removeAttribute('data-ambient')
+        const startTokens = lastRenderedTokens
+        const targetKey = getSavedAccent()
         document.documentElement.removeAttribute('data-ambient-speed')
+
+        // Smoothly glide back from the current drifted color to the user's saved theme
+        if (startTokens) {
+          document.documentElement.setAttribute('data-ambient', 'on')
+          const returnDuration = 900
+          const startTime = performance.now()
+
+          const stepBack = (now: number) => {
+            if (cancelled) return
+            const isDark = document.documentElement.classList.contains('dark')
+            const target = (isDark ? DARK_PALETTES : LIGHT_PALETTES)[targetKey]
+            const rawT = Math.min(1, (now - startTime) / returnDuration)
+            const t = 0.5 - 0.5 * Math.cos(Math.PI * rawT)
+            const rootStyle = document.documentElement.style
+
+            for (const key of TOKEN_KEYS) {
+              const [r1, g1, b1] = hexToRgb(startTokens[key])
+              const [r2, g2, b2] = hexToRgb(target[key])
+              rootStyle.setProperty(
+                CSS_VAR_MAP[key],
+                rgbToHex(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t),
+              )
+            }
+
+            if (rawT < 1) {
+              activeReturnRaf = window.requestAnimationFrame(stepBack)
+            } else {
+              activeReturnRaf = null
+              applyAccent(targetKey, false)
+              document.documentElement.removeAttribute('data-ambient')
+            }
+          }
+
+          activeReturnRaf = window.requestAnimationFrame(stepBack)
+          return
+        }
+
+        document.documentElement.removeAttribute('data-ambient')
         clearInlineThemeVars()
         return
+      }
+
+      if (activeReturnRaf !== null) {
+        window.cancelAnimationFrame(activeReturnRaf)
+        activeReturnRaf = null
       }
 
       document.documentElement.setAttribute('data-ambient', 'on')
       document.documentElement.setAttribute('data-ambient-speed', speed)
 
       const duration = SPEED_MS[speed]
-      const initialAccent = (document.documentElement.getAttribute('data-accent') || 'teal') as AccentKey
+      const initialAccent = getSavedAccent()
       let fromKey: AccentKey = ALL_ACCENTS.includes(initialAccent) ? initialAccent : 'teal'
       let toKey: AccentKey = pickRandomAccent(fromKey)
       let segmentStart = performance.now()
@@ -486,15 +548,16 @@ export function AmbientThemeEngine() {
         const from = bank[fromKey]
         const to = bank[toKey]
         const rootStyle = document.documentElement.style
+        const snapshot = {} as TokenMap
 
         for (const key of TOKEN_KEYS) {
           const [r1, g1, b1] = hexToRgb(from[key])
           const [r2, g2, b2] = hexToRgb(to[key])
-          rootStyle.setProperty(
-            CSS_VAR_MAP[key],
-            rgbToHex(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t),
-          )
+          const hex = rgbToHex(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t)
+          snapshot[key] = hex
+          rootStyle.setProperty(CSS_VAR_MAP[key], hex)
         }
+        lastRenderedTokens = snapshot
 
         rafId = window.requestAnimationFrame(tick)
       }
@@ -507,6 +570,10 @@ export function AmbientThemeEngine() {
     return () => {
       cancelled = true
       stop()
+      if (activeReturnRaf !== null) {
+        window.cancelAnimationFrame(activeReturnRaf)
+        activeReturnRaf = null
+      }
       window.removeEventListener('arc-ambient-change', configure)
       clearInlineThemeVars()
     }
