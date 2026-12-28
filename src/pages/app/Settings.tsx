@@ -4,9 +4,17 @@ import {
   Bot,
   Database,
   Palette,
+  Shuffle,
   User,
   Workflow,
 } from 'lucide-react'
+import {
+  applyAccent,
+  dispatchAmbientChange,
+  pickRandomAccent,
+  type AccentKey as AmbientAccentKey,
+  type AmbientSpeed,
+} from '../../components/AmbientThemeEngine'
 import {
   Button,
   Card,
@@ -310,6 +318,98 @@ export default function Settings() {
     else document.documentElement.setAttribute('data-font-scale', next)
     try {
       window.localStorage.setItem('arc-font-scale', next)
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  const [ambientOn, setAmbientOn] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('arc-ambient') === 'on'
+    } catch {
+      return false
+    }
+  })
+  const [ambientSpeed, setAmbientSpeed] = useState<AmbientSpeed>(() => {
+    try {
+      const saved = window.localStorage.getItem('arc-ambient-speed')
+      if (saved === 'calm' || saved === 'lively') return saved
+    } catch {
+      // ignore storage errors
+    }
+    return 'smooth'
+  })
+  const [backdropStyle, setBackdropStyle] = useState<'aura' | 'dots' | 'minimal'>(() => {
+    try {
+      const saved = window.localStorage.getItem('arc-backdrop')
+      if (saved === 'dots' || saved === 'minimal') return saved
+    } catch {
+      // ignore storage errors
+    }
+    return 'aura'
+  })
+  const [borderContrast, setBorderContrast] = useState<'subtle' | 'crisp'>(() => {
+    try {
+      return window.localStorage.getItem('arc-border') === 'crisp' ? 'crisp' : 'subtle'
+    } catch {
+      return 'subtle'
+    }
+  })
+
+  function toggleAmbient(next: boolean) {
+    setAmbientOn(next)
+    try {
+      window.localStorage.setItem('arc-ambient', next ? 'on' : 'off')
+    } catch {
+      // ignore storage errors
+    }
+    dispatchAmbientChange()
+    toast.info({
+      title: next ? 'Gradient drift enabled' : 'Gradient drift paused',
+      message: next
+        ? 'Smoothly cycling across all 6 Arc themes (logo, badges, buttons & cards).'
+        : 'Locked to your selected accent palette.',
+    })
+  }
+
+  function chooseAmbientSpeed(next: AmbientSpeed) {
+    setAmbientSpeed(next)
+    try {
+      window.localStorage.setItem('arc-ambient-speed', next)
+    } catch {
+      // ignore storage errors
+    }
+    dispatchAmbientChange()
+  }
+
+  function shuffleThemeNow() {
+    const next = pickRandomAccent(accentKey as AmbientAccentKey)
+    setAccentKey(next)
+    applyAccent(next, true)
+    const found = palettes.find((p) => p.id === next)
+    toast.success({
+      title: `Switched to ${found?.name ?? next}`,
+      message: found?.note ?? 'Random soothing gradient applied.',
+    })
+  }
+
+  function chooseBackdrop(next: 'aura' | 'dots' | 'minimal') {
+    setBackdropStyle(next)
+    if (next === 'aura') document.documentElement.removeAttribute('data-backdrop')
+    else document.documentElement.setAttribute('data-backdrop', next)
+    try {
+      window.localStorage.setItem('arc-backdrop', next)
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function chooseBorderContrast(next: 'subtle' | 'crisp') {
+    setBorderContrast(next)
+    if (next === 'subtle') document.documentElement.removeAttribute('data-border')
+    else document.documentElement.setAttribute('data-border', next)
+    try {
+      window.localStorage.setItem('arc-border', next)
     } catch {
       // ignore storage errors
     }
@@ -1080,6 +1180,173 @@ export default function Settings() {
                         })}
                       </div>
                     </div>
+
+                    {/* Backdrop Style */}
+                    <div className="flex flex-col justify-between gap-3.5 rounded-control border border-line bg-surface-soft/40 p-4 transition-colors hover:border-line-strong">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[14px] font-semibold text-ink">Backdrop style</p>
+                          <p className="mt-0.5 text-[12px] text-muted">
+                            Layer a soft ambient aura, dot matrix, or clean flat canvas.
+                          </p>
+                        </div>
+                        <span className="num shrink-0 rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-[10.5px] font-semibold capitalize text-primary">
+                          {backdropStyle}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-strong/50 p-1">
+                        {([
+                          { id: 'aura', label: 'Aura' },
+                          { id: 'dots', label: 'Dot grid' },
+                          { id: 'minimal', label: 'Minimal' },
+                        ] as const).map((b) => {
+                          const selected = backdropStyle === b.id
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => chooseBackdrop(b.id)}
+                              className={`flex cursor-pointer items-center justify-center rounded-[calc(var(--radius-control)-3px)] px-2.5 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
+                                selected
+                                  ? 'bg-primary text-on-primary shadow-[0_2px_8px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]'
+                                  : 'text-muted hover:bg-surface-elevated/70 hover:text-ink'
+                              }`}
+                            >
+                              {b.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Border Contrast */}
+                    <div className="flex flex-col justify-between gap-3.5 rounded-control border border-line bg-surface-soft/40 p-4 transition-colors hover:border-line-strong">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[14px] font-semibold text-ink">Border contrast</p>
+                          <p className="mt-0.5 text-[12px] text-muted">
+                            Choose delicate whisper hairlines or sharper architectural edges.
+                          </p>
+                        </div>
+                        <span className="num shrink-0 rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-[10.5px] font-semibold capitalize text-primary">
+                          {borderContrast}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1 rounded-control border border-line bg-surface-strong/50 p-1">
+                        {([
+                          { id: 'subtle', label: 'Subtle' },
+                          { id: 'crisp', label: 'Crisp' },
+                        ] as const).map((c) => {
+                          const selected = borderContrast === c.id
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => chooseBorderContrast(c.id)}
+                              className={`flex cursor-pointer items-center justify-center rounded-[calc(var(--radius-control)-3px)] px-3 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
+                                selected
+                                  ? 'bg-primary text-on-primary shadow-[0_2px_8px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]'
+                                  : 'text-muted hover:bg-surface-elevated/70 hover:text-ink'
+                              }`}
+                            >
+                              {c.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Random Ambient Gradient Drift (All 6 Themes) */}
+                <div className="overflow-hidden rounded-control border border-line bg-surface-soft/45">
+                  <div className="arc-flow-bar h-1.5 w-full" aria-hidden="true" />
+                  <div className="p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-[14.5px] font-semibold text-ink">
+                            Random gradient theme drift
+                          </p>
+                          <span
+                            className={`num rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
+                              ambientOn
+                                ? 'bg-success-fill text-success'
+                                : 'bg-surface-strong text-muted'
+                            }`}
+                          >
+                            {ambientOn ? 'Flowing · 6 themes' : 'Static'}
+                          </span>
+                        </div>
+                        <p className="mt-1 max-w-[56ch] text-[12.5px] text-muted">
+                          Gradually cycles the entire app — logo dot, badges, buttons, borders, and glass
+                          washes — through all 6 curated palettes with smooth cross-fades.
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={shuffleThemeNow}
+                        >
+                          <Shuffle size={14} aria-hidden="true" />
+                          Shuffle now
+                        </Button>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={ambientOn}
+                          aria-label="Random gradient theme drift"
+                          onClick={() => toggleAmbient(!ambientOn)}
+                          className="rounded-control px-1 py-1"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`relative inline-block h-6 w-11 rounded-full transition-colors duration-150 ${
+                              ambientOn ? 'bg-primary' : 'bg-line-strong'
+                            }`}
+                          >
+                            <span
+                              className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-[0_1px_2px_rgba(16,47,104,0.3)] transition-all duration-150 ${
+                                ambientOn ? 'left-[22px]' : 'left-0.5'
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
+                      <span className="num text-[11px] uppercase tracking-[0.08em] text-muted">
+                        Drift pace
+                      </span>
+                      <div className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-strong/50 p-1">
+                        {([
+                          { id: 'calm', label: 'Calm (9s)' },
+                          { id: 'smooth', label: 'Smooth (5s)' },
+                          { id: 'lively', label: 'Lively (3s)' },
+                        ] as const).map((sp) => {
+                          const selected = ambientSpeed === sp.id
+                          return (
+                            <button
+                              key={sp.id}
+                              type="button"
+                              onClick={() => chooseAmbientSpeed(sp.id)}
+                              className={`cursor-pointer rounded-[calc(var(--radius-control)-3px)] px-3 py-1.5 text-[12px] font-semibold transition-all duration-200 ${
+                                selected
+                                  ? 'bg-primary text-on-primary shadow-[0_2px_8px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]'
+                                  : 'text-muted hover:bg-surface-elevated/70 hover:text-ink'
+                              }`}
+                            >
+                              {sp.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -1112,6 +1379,9 @@ export default function Settings() {
                       chooseSurface('glass')
                       chooseFontScale('standard')
                       chooseDensity('comfortable')
+                      chooseBackdrop('aura')
+                      chooseBorderContrast('subtle')
+                      toggleAmbient(false)
                       setResetNote(true)
                       toast.info({
                         title: 'Appearance reset',

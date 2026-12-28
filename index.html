@@ -40,6 +40,17 @@
         if (den && den !== 'comfortable') {
           document.documentElement.setAttribute('data-density', den);
         }
+        var bd = localStorage.getItem('arc-backdrop');
+        if (bd && bd !== 'aura') {
+          document.documentElement.setAttribute('data-backdrop', bd);
+        }
+        var br = localStorage.getItem('arc-border');
+        if (br && br !== 'subtle') {
+          document.documentElement.setAttribute('data-border', br);
+        }
+        if (localStorage.getItem('arc-ambient') === 'on') {
+          document.documentElement.setAttribute('data-ambient', 'on');
+        }
       } catch (e) {}
     </script>
   </head>

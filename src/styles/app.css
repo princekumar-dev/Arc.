@@ -726,3 +726,83 @@
 [data-font-scale="large"] {
   font-size: 106%;
 }
+
+/* Border contrast tuning */
+[data-border="crisp"] {
+  --color-line: color-mix(in srgb, var(--color-ink) 20%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--color-ink) 34%, transparent);
+}
+.dark[data-border="crisp"] {
+  --color-line: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--color-ink) 36%, transparent);
+}
+
+/* Ambient gradient drift & backdrop styles */
+.arc-ambient-layer {
+  opacity: 0;
+  transition: opacity 700ms ease;
+  background:
+    radial-gradient(60% 50% at 12% 14%, color-mix(in srgb, var(--color-primary) 13%, transparent), transparent 68%),
+    radial-gradient(50% 45% at 88% 82%, color-mix(in srgb, var(--color-accent) 11%, transparent), transparent 70%);
+}
+
+[data-ambient="on"] .arc-ambient-layer,
+[data-backdrop="aura"] .arc-ambient-layer {
+  opacity: 1;
+}
+
+[data-backdrop="dots"] main,
+[data-backdrop="dots"] .nn-dot-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-primary) 20%, transparent) 1.1px, transparent 1.1px);
+  background-size: 22px 22px;
+}
+
+[data-backdrop="minimal"] .arc-ambient-layer {
+  opacity: 0 !important;
+}
+
+[data-backdrop="minimal"] .nn-dot-grid {
+  background-image: none;
+}
+
+@keyframes arc-flow-bar {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.arc-flow-bar {
+  background: linear-gradient(
+    90deg,
+    #0d7377,
+    #24598a,
+    #2d6a4f,
+    #4c518e,
+    #7a4f6b,
+    #8c633a,
+    #0d7377
+  );
+  background-size: 300% 100%;
+  animation: arc-flow-bar 12s ease infinite;
+}
+
+/* Smooth cross-fade across surfaces, badges, buttons, and logo when ambient gradient drift is on */
+[data-ambient="on"] body,
+[data-ambient="on"] aside,
+[data-ambient="on"] header,
+[data-ambient="on"] nav a,
+[data-ambient="on"] button,
+[data-ambient="on"] .nn-glass-card,
+[data-ambient="on"] svg circle,
+[data-ambient="on"] svg path,
+[data-ambient="on"] svg rect {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow;
+  transition-duration: 1800ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}

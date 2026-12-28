@@ -203,22 +203,25 @@ export function AppShell() {
 
       <nav
         aria-label="Primary"
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div className="my-auto flex flex-col gap-2 py-1">
+        <div className="my-auto flex flex-col gap-[clamp(0.55rem,1.8vh,1.25rem)] py-1">
           {navGroups.map((group, gi) => (
-            <div key={group.label} className={gi > 0 ? 'border-t border-navy-line/60 pt-2' : ''}>
-              <p className="num mb-1 px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
+            <div
+              key={group.label}
+              className={gi > 0 ? 'border-t border-navy-line/60 pt-[clamp(0.5rem,1.5vh,1.05rem)]' : ''}
+            >
+              <p className="num mb-[clamp(0.25rem,0.6vh,0.45rem)] px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
                 {group.label}
               </p>
-              <div className="space-y-0.5">
+              <div className="space-y-[clamp(0.15rem,0.4vh,0.3rem)]">
                 {group.items.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `group flex items-center gap-2.5 rounded-control px-3 py-1.5 text-[13.5px] font-medium leading-snug transition-all duration-150 ${
+                      `group flex items-center gap-2.5 rounded-control px-3 py-[clamp(0.36rem,0.85vh,0.56rem)] text-[13.5px] font-medium leading-snug transition-all duration-150 ${
                         isActive
                           ? 'bg-primary text-on-primary shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_35%,transparent)]'
                           : 'text-on-navy-muted hover:bg-navy-soft hover:text-on-navy'

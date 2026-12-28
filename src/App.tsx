@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AmbientThemeEngine } from './components/AmbientThemeEngine'
 import { AppShell } from './components/AppShell'
 import { ToastProvider } from './components/Toast'
 import { getAuthToken } from './lib/api'
@@ -27,6 +28,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <ToastProvider>
+      <AmbientThemeEngine />
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Landing />} />
