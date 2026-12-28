@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { Button, Pill } from '../../components/ui'
 import { arcApi } from '../../lib/api'
-import { subjects, tutorSuggestions } from '../../lib/data'
+import { tutorSuggestions } from '../../lib/data'
 
 interface Message {
   id: string
@@ -52,8 +52,7 @@ export default function Tutor() {
   const [draft, setDraft] = useState('')
   const [thinking, setThinking] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
-  const [activeSubject, setActiveSubject] = useState<string>('DSA')
-  const [checkedDocs] = useState<Record<string, boolean>>({})
+  const [activeSubject, setActiveSubject] = useState<string>('General')
   const [exportNote, setExportNote] = useState<string | null>(null)
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -63,7 +62,7 @@ export default function Tutor() {
     return {
       id: raw._id || raw.id,
       title: raw.title || 'New agent thread',
-      subject: raw.subject || 'DSA',
+      subject: raw.subject || 'General',
       group: raw.group || 'Today',
       messages: (raw.messages || []).map((m: any) => ({
         id: m._id || m.id || `m-${Math.random()}`,
@@ -87,7 +86,7 @@ export default function Tutor() {
           setActiveSubject(list[0].subject)
         } else {
           arcApi.tutor
-            .createThread({ title: 'New agent thread', subject: 'DSA' })
+            .createThread({ title: 'New agent thread', subject: 'General' })
             .then((created: any) => {
               const t = mapThread(created)
               setThreads([t])
@@ -268,7 +267,7 @@ export default function Tutor() {
             type="search"
             value={historyQuery}
             onChange={(e) => setHistoryQuery(e.target.value)}
-            placeholder="Search historyâ€¦"
+            placeholder="Search history…"
             aria-label="Search chat history"
             className="h-8.5 w-full rounded-full border border-line bg-surface-elevated pl-8.5 pr-3 text-[12.5px] text-ink placeholder:text-muted/80 focus:border-primary focus:outline-none"
           />
@@ -389,33 +388,13 @@ export default function Tutor() {
                 {activeThread.title}
               </h1>
               <p className="num text-[10.5px] text-muted">
-                Arc Tutor Â· grounded in{' '}
-                {Object.values(checkedDocs).filter(Boolean).length} notes
+                Arc Agent · ready for your questions
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Subject switcher */}
-            <div className="hidden items-center gap-1 rounded-full border border-line bg-surface-elevated p-0.5 sm:flex">
-              {subjects.map((sub) => {
-                const active = activeSubject === sub.short
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setActiveSubject(sub.short)}
-                    className={`cursor-pointer rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-                      active
-                        ? 'bg-primary text-on-primary'
-                        : 'text-muted hover:bg-surface-soft hover:text-ink'
-                    }`}
-                  >
-                    {sub.short}
-                  </button>
-                )
-              })}
-            </div>
+            {/* Context switcher removed — uses your uploaded sources */}
 
             <button
               type="button"
@@ -460,10 +439,10 @@ export default function Tutor() {
               </p>
               <div className="mt-6 grid w-full gap-2.5 sm:grid-cols-2">
                 {[
-                  'Explain AVL tree rotations simply',
-                  'Give me 3 linked list interview problems',
-                  'Compare DFS vs BFS with time complexity',
-                  'Summarize latest collected research papers',
+                  'Summarize my uploaded documents',
+                  'Draft a step-by-step plan for my next goal',
+                  'Turn my notes into a clear report outline',
+                  'Highlight key risks or open questions',
                 ].map((prompt) => (
                   <button
                     key={prompt}
@@ -652,7 +631,7 @@ export default function Tutor() {
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={`Ask anything about ${activeSubject}â€¦ (Enter to send)`}
+                placeholder="Ask anything… (Enter to send)"
                 className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-[14.5px] leading-snug text-ink placeholder:text-muted/80 focus:outline-none"
               />
 

@@ -206,6 +206,7 @@ export const arcApi = {
   reports: {
     list: () => request<unknown>('/reports'),
     downloadUrl: (id: string) => `${API_BASE}/reports/${id}/download`,
+    downloadPdfUrl: (id: string) => `${API_BASE}/reports/${id}/download-pdf`,
   },
 
   settings: {

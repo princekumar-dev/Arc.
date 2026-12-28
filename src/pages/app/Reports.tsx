@@ -49,12 +49,14 @@ export default function Reports() {
       .finally(() => setLoading(false))
   }, [])
 
-  async function handleDownload(r: { _id: string; title: string }) {
-    setDownloadingId(r._id)
+  async function handleDownload(r: { _id: string; title: string }, format: 'md' | 'pdf' = 'pdf') {
+    setDownloadingId(`${r._id}:${format}`)
     setDownloadError(null)
     try {
       const token = window.localStorage.getItem('arc-auth-token')
-      const resp = await fetch(arcApi.reports.downloadUrl(r._id), {
+      const urlEndpoint =
+        format === 'pdf' ? arcApi.reports.downloadPdfUrl(r._id) : arcApi.reports.downloadUrl(r._id)
+      const resp = await fetch(urlEndpoint, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       if (!resp.ok) {
@@ -66,7 +68,7 @@ export default function Reports() {
       const a = document.createElement('a')
       const safeName = r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
       a.href = url
-      a.download = `${safeName || 'arc-report'}.md`
+      a.download = `${safeName || 'arc-report'}.${format}`
       document.body.appendChild(a)
       a.click()
       a.remove()
@@ -125,10 +127,7 @@ export default function Reports() {
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <p className="text-[14.5px] font-semibold text-ink">{r.title}</p>
-                      <p className="mt-0.5 text-[13px] text-muted">{r.headline}</p>
-                      <p className="num mt-1 text-[11.5px] text-muted">
-                        {r.date} · {r.tasksCompleted}/{r.tasksPlanned} tasks · {r.focusHours}h · {r.accuracy}% accuracy
-                      </p>
+                      <p className="num mt-1 text-[11.5px] text-muted">{r.date}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <button
@@ -140,11 +139,19 @@ export default function Reports() {
                       </button>
                       <button
                         type="button"
-                        disabled={downloadingId === r._id}
-                        onClick={() => void handleDownload(r)}
+                        disabled={downloadingId === `${r._id}:pdf`}
+                        onClick={() => void handleDownload(r, 'pdf')}
+                        className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-control border border-primary bg-primary px-3.5 text-[13px] font-semibold text-on-primary transition-colors hover:bg-primary-press disabled:opacity-60"
+                      >
+                        {downloadingId === `${r._id}:pdf` ? 'Generating…' : 'Download PDF'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={downloadingId === `${r._id}:md`}
+                        onClick={() => void handleDownload(r, 'md')}
                         className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-control border border-line bg-surface-elevated px-3.5 text-[13px] font-semibold text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary disabled:opacity-60"
                       >
-                        {downloadingId === r._id ? 'Downloading…' : 'Download .md'}
+                        {downloadingId === `${r._id}:md` ? 'Downloading…' : 'Download .md'}
                       </button>
                     </div>
                   </div>
@@ -163,45 +170,22 @@ export default function Reports() {
                       <p className="num text-[10.5px] uppercase tracking-[0.08em] text-muted">
                         Executed Steps &amp; Outcome
                       </p>
-                      {r.taskResults && r.taskResults.length > 0 ? (
-                        <ul className="mt-2 space-y-2">
-                          {r.taskResults.map((t) => (
-                            <li
-                              key={t.taskId}
-                              className="rounded-control border border-line bg-surface-elevated px-3.5 py-2.5 text-[13px]"
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                  <span className="num mr-2 text-[11px] font-semibold text-primary">
-                                    {t.taskId}
-                                  </span>
-                                  <span className="font-medium text-ink">{t.title}</span>
-                                  {t.dependsOn && t.dependsOn.length > 0 ? (
-                                    <span className="num ml-2 text-[11px] text-muted">
-                                      after {t.dependsOn.join(', ')}
-                                    </span>
-                                  ) : null}
-                                </div>
-                                <div className="flex shrink-0 items-center gap-2">
-                                  {t.checkpoint ? (
-                                    <span className="num text-[11px] text-muted">{t.checkpoint}</span>
-                                  ) : null}
-                                  <Pill tone={t.status === 'completed' ? 'success' : 'neutral'}>
-                                    {t.status}
-                                  </Pill>
-                                </div>
-                              </div>
-                              {t.output ? (
-                                <pre className="mt-2.5 whitespace-pre-wrap rounded-control border border-line/70 bg-surface px-3 py-2 font-sans text-[12.5px] leading-relaxed text-ink/90">
+                      {r.taskResults && r.taskResults.some((t) => t.output && t.output.trim()) ? (
+                        <div className="mt-2 space-y-4">
+                          {r.taskResults
+                            .filter((t) => t.output && t.output.trim())
+                            .map((t) => (
+                              <div key={t.taskId} className="rounded-control border border-line bg-surface-elevated p-4">
+                                <p className="text-[14px] font-semibold text-primary">{t.title}</p>
+                                <pre className="mt-2 whitespace-pre-wrap font-sans text-[13.5px] leading-relaxed text-ink">
                                   {t.output}
                                 </pre>
-                              ) : null}
-                            </li>
-                          ))}
-                        </ul>
+                              </div>
+                            ))}
+                        </div>
                       ) : (
                         <p className="mt-2 text-[13px] text-muted">
-                          This report was generated before detailed step tracking was enabled. Complete a new objective to see the full step-by-step outcome here and in the downloaded `.md` file.
+                          No report content was generated for this item yet.
                         </p>
                       )}
                     </div>

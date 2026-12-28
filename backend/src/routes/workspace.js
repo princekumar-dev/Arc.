@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import multer from 'multer'
+import PDFDocument from 'pdfkit'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -331,34 +332,20 @@ router.get('/reports/:id/download', async (req, res, next) => {
     const report = await Report.findOne({ _id: req.params.id, userId: req.user._id })
     if (!report) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Report not found.' } })
 
-    const taskLines =
+    const sectionBlocks =
       Array.isArray(report.taskResults) && report.taskResults.length > 0
-        ? report.taskResults.map((t) => {
-            const deps = t.dependsOn?.length ? ` (after ${t.dependsOn.join(', ')})` : ''
-            const ckpt = t.checkpoint ? ` · checkpoint \`${t.checkpoint}\`` : ''
-            const header = `### [${t.taskId}] ${t.title}\n- **Status:** \`${t.status}\` · ${t.durationMin || 15}m${deps}${ckpt}`
-            return t.output ? `${header}\n\n${t.output}\n` : header
-          })
-        : ['_Detailed task breakdown is available for newly completed objectives._']
+        ? report.taskResults
+            .filter((t) => t.output && t.output.trim())
+            .map((t) => `## ${t.title}\n\n${t.output.trim()}\n`)
+        : []
 
     const markdown = [
-      `# Arc. — ${report.title}`,
+      `# ${report.title}`,
       ``,
-      report.objectiveText ? `## Objective\n${report.objectiveText}\n` : '',
-      `## Summary`,
-      `- **Date:** ${report.date}`,
-      `- **Range:** ${report.range}`,
-      `- **Tasks Completed:** ${report.tasksCompleted} / ${report.tasksPlanned}`,
-      `- **Accuracy:** ${report.accuracy}%`,
-      `- **Focus Hours:** ${report.focusHours} h`,
-      ``,
-      report.headline ? `> ${report.headline}` : '',
-      ``,
-      `## Executed Steps & Outcome`,
-      ...taskLines,
-      ``,
-      `## Status`,
-      `All scheduled tasks in this objective's dependency graph have been processed with persistent checkpoints.`,
+      report.objectiveText ? `**Request:** ${report.objectiveText}\n` : '',
+      sectionBlocks.length > 0
+        ? sectionBlocks.join('\n')
+        : report.headline || '_No report content available._',
     ]
       .filter((line) => line !== undefined)
       .join('\n')
@@ -371,6 +358,56 @@ router.get('/reports/:id/download', async (req, res, next) => {
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
     res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}.md"`)
     res.send(markdown)
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.get('/reports/:id/download-pdf', async (req, res, next) => {
+  try {
+    const report = await Report.findOne({ _id: req.params.id, userId: req.user._id })
+    if (!report) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Report not found.' } })
+
+    const safeFilename =
+      report.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'arc-completion-report'
+
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}.pdf"`)
+
+    const doc = new PDFDocument({ margin: 50, size: 'A4' })
+    doc.pipe(res)
+
+    doc.fontSize(20).fillColor('#101B1E').text(report.title)
+    doc.moveDown(0.3)
+    doc.fontSize(9.5).fillColor('#5B6B70').text(`Generated ${report.date}`)
+    doc.moveDown(0.6)
+    doc.moveTo(50, doc.y).lineTo(545, doc.y).strokeColor('#DDE5E7').stroke()
+    doc.moveDown(0.8)
+
+    if (report.objectiveText) {
+      doc.fontSize(11).fillColor('#334449').text(report.objectiveText, { lineGap: 3 })
+      doc.moveDown(0.8)
+    }
+
+    const tasks = Array.isArray(report.taskResults)
+      ? report.taskResults.filter((t) => t.output && t.output.trim())
+      : []
+
+    if (tasks.length === 0) {
+      doc.fontSize(10.5).fillColor('#5B6B70').text(report.headline || 'No report content available yet.')
+    } else {
+      for (const t of tasks) {
+        doc.fontSize(13).fillColor('#0D7377').text(t.title)
+        doc.moveDown(0.25)
+        doc.fontSize(10.5).fillColor('#1A2629').text(t.output.trim(), { lineGap: 3 })
+        doc.moveDown(0.8)
+      }
+    }
+
+    doc.end()
   } catch (err) {
     next(err)
   }

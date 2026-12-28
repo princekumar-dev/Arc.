@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { Agent, Approval, Decision, Goal, Report, User } from '../models/index.js'
+import { Agent, Approval, Decision, Goal, Report, StudyDocument, User } from '../models/index.js'
 import { computeActionHash } from './dag.js'
 import { callLlm, isLlmConfigured } from './llm.js'
 
@@ -182,13 +182,20 @@ async function tickUserGoals(user) {
             .filter((d) => d && d.output)
             .map((d) => `[${d.taskId} ${d.title}]:\n${d.output}`)
             .join('\n\n')
+          const userDocs = await StudyDocument.find({ userId: user._id }).sort({ createdAt: -1 }).limit(5)
+          const docContext = userDocs.length
+            ? `User uploaded context sources:\n${userDocs
+                .map((d) => `- ${d.name}${d.topics?.length ? ` (topics: ${d.topics.join(', ')})` : ''}`)
+                .join('\n')}`
+            : ''
           const aiOutput = await callLlm({
             system:
-              'You are Arc, an autonomous background task execution agent. Produce a concise, concrete, actionable result (4-8 bullet points or a short summary) for the assigned step. No filler.',
+              'You are Arc, a clear, concise assistant. Write ONLY the final user-facing content for this section in clean prose or bullet points. Do NOT mention internal task IDs, checkpoints, or agent mechanics.',
             prompt: [
-              `Objective: ${goal.title}`,
-              `Current Step (${task.taskId}): ${task.title}`,
-              priorContext ? `Previous step outputs:\n${priorContext}` : '',
+              `Request: ${goal.title}`,
+              `Section: ${task.title}`,
+              docContext,
+              priorContext ? `Context from earlier steps:\n${priorContext}` : '',
             ]
               .filter(Boolean)
               .join('\n\n'),
@@ -259,7 +266,7 @@ async function tickUserGoals(user) {
           })),
           tasksCompleted: doneCount,
           tasksPlanned: goal.tasks.length,
-          accuracy: 96,
+          accuracy: Math.round((doneCount / Math.max(1, goal.tasks.length)) * 100),
           focusHours: Number(
             (
               goal.tasks.reduce((acc, t) => acc + (t.durationMin || 15), 0) / 60

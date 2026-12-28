@@ -273,7 +273,7 @@ export function NewObjectiveCard({ onCreated }: { onCreated?: (plan: CreatedPlan
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="num text-[10.5px] font-semibold uppercase text-primary">
-                    {t.taskId} · {t.durationMin}m
+                    {t.taskId}
                   </span>
                   <span className="num text-[10px] text-muted">{t.dueLabel}</span>
                 </div>
