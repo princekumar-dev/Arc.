@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Arc — an autonomous background task execution agent that plans, schedules, executes, recovers, and reports on long-running objectives."
+    />
+    <title>Arc — Autonomous Background Task Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        if (localStorage.getItem('arc-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+        var acc = localStorage.getItem('arc-accent');
+        if (acc && acc !== 'teal') {
+          document.documentElement.setAttribute('data-accent', acc);
+        }
+        var rad = localStorage.getItem('arc-radius');
+        if (rad && rad !== 'rounded') {
+          document.documentElement.setAttribute('data-radius', rad);
+        }
+        var surf = localStorage.getItem('arc-surface');
+        if (surf && surf !== 'glass') {
+          document.documentElement.setAttribute('data-surface', surf);
+        }
+        var fs = localStorage.getItem('arc-font-scale');
+        if (fs && fs !== 'standard') {
+          document.documentElement.setAttribute('data-font-scale', fs);
+        }
+        var den = localStorage.getItem('arc-density');
+        if (den && den !== 'comfortable') {
+          document.documentElement.setAttribute('data-density', den);
+        }
+        var bd = localStorage.getItem('arc-backdrop');
+        if (bd && bd !== 'aura') {
+          document.documentElement.setAttribute('data-backdrop', bd);
+        }
+        var br = localStorage.getItem('arc-border');
+        if (br && br !== 'subtle') {
+          document.documentElement.setAttribute('data-border', br);
+        }
+        if (localStorage.getItem('arc-ambient') === 'on') {
+          document.documentElement.setAttribute('data-ambient', 'on');
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
