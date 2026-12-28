@@ -225,23 +225,23 @@ export function HeroArt({ className = '' }: { className?: string }) {
     >
       <defs>
         <radialGradient id="nn-hero-halo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor={meta.soft} stopOpacity="0.95" />
-          <stop offset="48%" stopColor="#DCE8EA" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#F8FAF9" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.2" />
+          <stop offset="48%" stopColor="var(--color-accent)" stopOpacity="0.1" />
+          <stop offset="100%" stopColor="var(--color-surface)" stopOpacity="0" />
         </radialGradient>
 
         <radialGradient id="nn-core-fill" cx="35%" cy="28%" r="75%">
-          <stop offset="0%" stopColor="#1D363C" />
-          <stop offset="100%" stopColor="#0C171A" />
+          <stop offset="0%" stopColor="var(--color-primary-strong)" />
+          <stop offset="100%" stopColor="var(--color-ink)" />
         </radialGradient>
 
         <filter id="nn-card-elev" x="-25%" y="-25%" width="150%" height="160%">
-          <feDropShadow dx="0" dy="10" stdDeviation="14" floodColor="#101B1E" floodOpacity="0.065" />
-          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#101B1E" floodOpacity="0.04" />
+          <feDropShadow dx="0" dy="10" stdDeviation="14" floodColor="var(--color-ink)" floodOpacity="0.08" />
+          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="var(--color-ink)" floodOpacity="0.045" />
         </filter>
 
         <filter id="nn-core-elev" x="-40%" y="-40%" width="180%" height="180%">
-          <feDropShadow dx="0" dy="14" stdDeviation="18" floodColor="#0F1E22" floodOpacity="0.24" />
+          <feDropShadow dx="0" dy="14" stdDeviation="18" floodColor="var(--color-primary-strong)" floodOpacity="0.26" />
         </filter>
 
         {/* Named paths for smooth travelling energy pulses */}
@@ -261,20 +261,20 @@ export function HeroArt({ className = '' }: { className?: string }) {
       />
 
       {/* Architectural crosshair axes */}
-      <g stroke="#B9C6C3" strokeWidth="1" strokeDasharray="3 6" opacity="0.8">
+      <g stroke="var(--color-line-strong)" strokeWidth="1" strokeDasharray="3 6" opacity="0.8">
         <line x1="320" y1="24" x2="320" y2="476" />
         <line x1="34" y1="250" x2="606" y2="250" />
       </g>
 
       {/* Slowly rotating outer orbital rings */}
       <g className="nn-orbit" style={{ transformOrigin: '320px 250px' }}>
-        <circle cx="320" cy="250" r="196" fill="none" stroke="#D3DCDA" strokeWidth="1.2" />
+        <circle cx="320" cy="250" r="196" fill="none" stroke="var(--color-line)" strokeWidth="1.2" />
         <circle
           cx="320"
           cy="250"
           r="150"
           fill="none"
-          stroke={isError ? '#E2A2A2' : '#B9C6C3'}
+          stroke={isError ? '#E2A2A2' : 'var(--color-line-strong)'}
           strokeWidth="1.15"
           strokeDasharray="5 8"
           style={{ transition: 'stroke 400ms ease' }}
@@ -294,17 +294,17 @@ export function HeroArt({ className = '' }: { className?: string }) {
           opacity="0.18"
           style={{ transition: 'fill 400ms ease' }}
         />
-        <circle cx="170" cy="250" r="3.8" fill="#2C5F8A" />
-        <circle cx="320" cy="54" r="3.5" fill="#1F6F52" />
+        <circle cx="170" cy="250" r="3.8" fill="var(--color-accent)" />
+        <circle cx="320" cy="54" r="3.5" fill="var(--color-primary)" />
       </g>
 
       {/* Dynamic workflow DAG connectors */}
       <g fill="none" strokeLinecap="round">
         {/* Base tracks */}
-        <use href="#dag-p1" stroke="#E0E6E4" strokeWidth="4" />
-        <use href="#dag-p2" stroke="#E0E6E4" strokeWidth="4" />
-        <use href="#dag-p3" stroke="#E0E6E4" strokeWidth="4" />
-        <use href="#dag-p4" stroke="#E0E6E4" strokeWidth="4" />
+        <use href="#dag-p1" stroke="var(--color-surface-strong)" strokeWidth="4" />
+        <use href="#dag-p2" stroke="var(--color-surface-strong)" strokeWidth="4" />
+        <use href="#dag-p3" stroke="var(--color-surface-strong)" strokeWidth="4" />
+        <use href="#dag-p4" stroke="var(--color-surface-strong)" strokeWidth="4" />
 
         {/* Live colored strokes */}
         <use
@@ -367,7 +367,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
 
       {/* Top telemetry chip (generous width — zero clipping!) */}
       <g filter="url(#nn-card-elev)">
-        <rect x="256" y="42" width="128" height="26" rx="13" fill="#FFFFFF" stroke="#D3DCDA" />
+        <rect x="256" y="42" width="128" height="26" rx="13" fill="var(--color-surface-elevated)" stroke="var(--color-line)" />
         <circle
           cx="272"
           cy="55"
@@ -382,7 +382,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           fontSize="9.5"
           fontWeight="600"
           letterSpacing="0.55"
-          fill="#4E6267"
+          fill="var(--color-muted)"
           fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
         >
           DAG · 8 NODES
@@ -397,8 +397,8 @@ export function HeroArt({ className = '' }: { className?: string }) {
           width="144"
           height="26"
           rx="13"
-          fill={isError || isRejected ? '#FBEAEA' : '#FFFFFF'}
-          stroke={isError || isRejected ? '#E2A2A2' : '#D3DCDA'}
+          fill={isError || isRejected ? '#FBEAEA' : 'var(--color-surface-elevated)'}
+          stroke={isError || isRejected ? '#E2A2A2' : 'var(--color-line)'}
           style={{ transition: 'fill 350ms ease, stroke 350ms ease' }}
         />
         <circle
@@ -428,7 +428,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
       <g filter="url(#nn-core-elev)" transform="translate(320 250)">
         <circle
           r="69"
-          fill="#F8FAF9"
+          fill="var(--color-surface-elevated)"
           stroke={meta.color}
           strokeWidth={isError ? 2 : 1.4}
           strokeOpacity={isError ? 0.85 : 0.45}
@@ -441,7 +441,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
             y1={deg % 90 === 0 ? -64 : -62}
             x2="0"
             y2="-58"
-            stroke={deg % 90 === 0 ? meta.color : '#B9C6C3'}
+            stroke={deg % 90 === 0 ? meta.color : 'var(--color-line-strong)'}
             strokeWidth={deg % 90 === 0 ? '1.8' : '1'}
             transform={`rotate(${deg})`}
             style={{ transition: 'stroke 380ms ease' }}
@@ -520,7 +520,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           strokeWidth="2"
         />
 
-        <circle cx="26" cy="28" r="11" fill="#E3F2F1" />
+        <circle cx="26" cy="28" r="11" fill="var(--color-primary-soft)" />
         <circle cx="26" cy="28" r="4" fill="var(--color-primary)" />
 
         <text
@@ -529,7 +529,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           fontSize="9"
           fontWeight="600"
           letterSpacing="0.9"
-          fill="#4E6267"
+          fill="var(--color-muted)"
           fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
         >
           01 · OBJECTIVE
@@ -539,13 +539,13 @@ export function HeroArt({ className = '' }: { className?: string }) {
           y="41"
           fontSize="13.5"
           fontWeight="600"
-          fill="#101B1E"
+          fill="var(--color-ink)"
           fontFamily="Inter Variable, Inter, system-ui, sans-serif"
         >
           Weekly Report · 7d
         </text>
 
-        <rect x="16" y="61" width="172" height="6" rx="3" fill="#E4EAE8" />
+        <rect x="16" y="61" width="172" height="6" rx="3" fill="var(--color-surface-strong)" />
         <rect
           x="16"
           y="61"
@@ -559,7 +559,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           x="16"
           y="81"
           fontSize="9.5"
-          fill="#4E6267"
+          fill="var(--color-muted)"
           fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
         >
           {meta.objTasks}
@@ -588,7 +588,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           width="204"
           height="102"
           rx="16"
-          fill={isError ? '#FFF7F7' : '#FFFFFF'}
+          fill={isError ? '#FFF7F7' : 'var(--color-surface-elevated)'}
           stroke={cardStroke(2)}
           strokeWidth={cardStrokeWidth(2)}
           style={{ transition: 'stroke 380ms ease, fill 380ms ease' }}
@@ -657,7 +657,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
               width="4"
               height={stage === 'executing' ? h : isError ? 6 : 16}
               rx="2"
-              fill={isError ? '#D95353' : stage === 'executing' ? (i % 2 === 0 ? '#2C5F8A' : '#68A0D0') : '#52A885'}
+              fill={isError ? '#D95353' : stage === 'executing' ? (i % 2 === 0 ? 'var(--color-accent)' : 'var(--color-primary)') : '#52A885'}
               style={{ transition: 'height 220ms ease, y 220ms ease, fill 350ms ease' }}
             />
           ))}
@@ -717,7 +717,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           width="204"
           height="90"
           rx="16"
-          fill={stage === 'checkpoint' ? '#F5FBF8' : '#FFFFFF'}
+          fill={stage === 'checkpoint' ? '#F5FBF8' : 'var(--color-surface-elevated)'}
           stroke={cardStroke(3)}
           strokeWidth={cardStrokeWidth(3)}
           style={{ transition: 'stroke 380ms ease, fill 380ms ease' }}
@@ -757,7 +757,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           y="42"
           fontSize="13.5"
           fontWeight="600"
-          fill="#101B1E"
+          fill="var(--color-ink)"
           fontFamily="Inter Variable, Inter, system-ui, sans-serif"
         >
           {meta.ckptId}
@@ -769,7 +769,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           x="16"
           y="74"
           fontSize="9.5"
-          fill="#4E6267"
+          fill="var(--color-muted)"
           fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
         >
           {meta.ckptSub}
@@ -782,7 +782,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           width="204"
           height="96"
           rx="16"
-          fill={isApproved ? '#F5FBF8' : isRejected ? '#FFF7F7' : '#F8FAF9'}
+          fill={isApproved ? '#F5FBF8' : isRejected ? '#FFF7F7' : 'var(--color-surface-elevated)'}
           stroke={cardStroke(4)}
           strokeWidth={cardStrokeWidth(4)}
           style={{ transition: 'stroke 380ms ease, fill 380ms ease' }}
@@ -857,7 +857,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
             width="84"
             height="24"
             rx="12"
-            fill={isApproved ? '#1F6F52' : '#0F1E22'}
+            fill={isApproved ? '#1F6F52' : 'var(--color-primary)'}
             style={{ transition: 'fill 300ms ease' }}
           />
           <text
@@ -866,7 +866,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
             textAnchor="middle"
             fontSize="10"
             fontWeight="600"
-            fill="#F8FAF9"
+            fill="var(--color-on-primary)"
             fontFamily="Inter Variable, Inter, system-ui, sans-serif"
           >
             {isApproved ? 'Approved ✓' : 'Approve'}
