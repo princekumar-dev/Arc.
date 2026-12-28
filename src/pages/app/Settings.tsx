@@ -896,102 +896,190 @@ export default function Settings() {
                   </div>
                 </div>
 
-                {/* 3. Interface Density */}
+                {/* 3. Premium 2×2 Workspace Tuning Grid */}
                 <div>
-                  <p className="num mb-2.5 text-[11px] uppercase tracking-[0.08em] text-muted">
-                    Interface density
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {(['comfortable', 'compact'] as const).map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => chooseDensity(d)}
-                        className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium capitalize transition-colors ${
-                          density === d
-                            ? 'bg-ink text-surface'
-                            : 'border border-line bg-surface-elevated text-muted hover:border-line-strong hover:text-ink'
-                        }`}
-                      >
-                        {d}
-                      </button>
-                    ))}
+                  <div className="mb-3 flex items-baseline justify-between gap-2">
+                    <p className="num text-[11px] uppercase tracking-[0.08em] text-muted">
+                      Interface tuning
+                    </p>
+                    <p className="num text-[11px] text-primary">
+                      Live preview · Auto-saved
+                    </p>
                   </div>
-                </div>
 
-                {/* 4. Corner Style */}
-                <div>
-                  <p className="num mb-2.5 text-[11px] uppercase tracking-[0.08em] text-muted">
-                    Corner style
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {(['crisp', 'rounded', 'soft'] as const).map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => chooseRadius(r)}
-                        className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium capitalize transition-colors ${
-                          radius === r
-                            ? 'bg-ink text-surface'
-                            : 'border border-line bg-surface-elevated text-muted hover:border-line-strong hover:text-ink'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                  <div className="grid gap-3.5 md:grid-cols-2">
+                    {/* Density */}
+                    <div className="flex flex-col justify-between gap-3.5 rounded-control border border-line bg-surface-soft/40 p-4 transition-colors hover:border-line-strong">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[14px] font-semibold text-ink">Interface density</p>
+                          <p className="mt-0.5 text-[12px] text-muted">
+                            Balance breathing room vs. information per screen.
+                          </p>
+                        </div>
+                        <span className="num shrink-0 rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-[10.5px] font-semibold capitalize text-primary">
+                          {density}
+                        </span>
+                      </div>
 
-                {/* 5. Card Surface */}
-                <div>
-                  <p className="num mb-2.5 text-[11px] uppercase tracking-[0.08em] text-muted">
-                    Card surface
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {([
-                      { id: 'glass', label: 'Frosted glass' },
-                      { id: 'solid', label: 'Solid flat' },
-                    ] as const).map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => chooseSurface(s.id)}
-                        className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
-                          surfaceStyle === s.id
-                            ? 'bg-ink text-surface'
-                            : 'border border-line bg-surface-elevated text-muted hover:border-line-strong hover:text-ink'
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                      <div className="grid grid-cols-2 gap-1 rounded-control border border-line bg-surface-strong/50 p-1">
+                        {([
+                          { id: 'comfortable', label: 'Comfortable', gap: 'gap-1.5' },
+                          { id: 'compact', label: 'Compact', gap: 'gap-0.5' },
+                        ] as const).map((d) => {
+                          const selected = density === d.id
+                          return (
+                            <button
+                              key={d.id}
+                              type="button"
+                              onClick={() => chooseDensity(d.id)}
+                              className={`flex cursor-pointer items-center justify-center gap-2 rounded-[calc(var(--radius-control)-3px)] px-3 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
+                                selected
+                                  ? 'bg-primary text-on-primary shadow-[0_2px_8px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]'
+                                  : 'text-muted hover:bg-surface-elevated/70 hover:text-ink'
+                              }`}
+                            >
+                              <span className={`inline-flex flex-col ${d.gap}`} aria-hidden="true">
+                                <span className={`h-[2px] w-3 rounded-full ${selected ? 'bg-on-primary' : 'bg-muted/70'}`} />
+                                <span className={`h-[2px] w-2 rounded-full ${selected ? 'bg-on-primary/80' : 'bg-muted/50'}`} />
+                              </span>
+                              {d.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
 
-                {/* 6. Font Scale */}
-                <div>
-                  <p className="num mb-2.5 text-[11px] uppercase tracking-[0.08em] text-muted">
-                    Text size
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {([
-                      { id: 'compact', label: 'Compact (94%)' },
-                      { id: 'standard', label: 'Standard (100%)' },
-                      { id: 'large', label: 'Large (106%)' },
-                    ] as const).map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => chooseFontScale(f.id)}
-                        className={`cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
-                          fontScale === f.id
-                            ? 'bg-ink text-surface'
-                            : 'border border-line bg-surface-elevated text-muted hover:border-line-strong hover:text-ink'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
+                    {/* Corner Style */}
+                    <div className="flex flex-col justify-between gap-3.5 rounded-control border border-line bg-surface-soft/40 p-4 transition-colors hover:border-line-strong">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[14px] font-semibold text-ink">Corner style</p>
+                          <p className="mt-0.5 text-[12px] text-muted">
+                            Tune border curvature on cards, inputs, and buttons.
+                          </p>
+                        </div>
+                        <span className="num shrink-0 rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-[10.5px] font-semibold capitalize text-primary">
+                          {radius === 'crisp' ? '10px' : radius === 'rounded' ? '16px' : '22px'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-strong/50 p-1">
+                        {([
+                          { id: 'crisp', label: 'Crisp', rClass: 'rounded-[3px]' },
+                          { id: 'rounded', label: 'Rounded', rClass: 'rounded-[6px]' },
+                          { id: 'soft', label: 'Soft', rClass: 'rounded-full' },
+                        ] as const).map((r) => {
+                          const selected = radius === r.id
+                          return (
+                            <button
+                              key={r.id}
+                              type="button"
+                              onClick={() => chooseRadius(r.id)}
+                              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-3px)] px-2.5 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
+                                selected
+                                  ? 'bg-primary text-on-primary shadow-[0_2px_8px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]'
+                                  : 'text-muted hover:bg-surface-elevated/70 hover:text-ink'
+                              }`}
+                            >
+                              <span
+                                className={`h-3 w-3 shrink-0 border-[1.75px] ${r.rClass} ${
+                                  selected ? 'border-on-primary' : 'border-muted/75'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              {r.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Card Surface */}
+                    <div className="flex flex-col justify-between gap-3.5 rounded-control border border-line bg-surface-soft/40 p-4 transition-colors hover:border-line-strong">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[14px] font-semibold text-ink">Card surface</p>
+                          <p className="mt-0.5 text-[12px] text-muted">
+                            Switch between tinted frosted glass and flat solid cards.
+                          </p>
+                        </div>
+                        <span className="num shrink-0 rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-[10.5px] font-semibold capitalize text-primary">
+                          {surfaceStyle === 'glass' ? 'Glass' : 'Flat'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1 rounded-control border border-line bg-surface-strong/50 p-1">
+                        {([
+                          { id: 'glass', label: 'Frosted glass', swatch: 'bg-gradient-to-br from-primary/35 via-surface-elevated/70 to-accent/30 backdrop-blur-sm' },
+                          { id: 'solid', label: 'Solid flat', swatch: 'bg-surface-elevated' },
+                        ] as const).map((s) => {
+                          const selected = surfaceStyle === s.id
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => chooseSurface(s.id)}
+                              className={`flex cursor-pointer items-center justify-center gap-2 rounded-[calc(var(--radius-control)-3px)] px-3 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
+                                selected
+                                  ? 'bg-primary text-on-primary shadow-[0_2px_8px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]'
+                                  : 'text-muted hover:bg-surface-elevated/70 hover:text-ink'
+                              }`}
+                            >
+                              <span
+                                className={`h-3.5 w-3.5 shrink-0 rounded-[4px] border ${
+                                  selected ? 'border-on-primary/50' : 'border-line-strong'
+                                } ${s.swatch}`}
+                                aria-hidden="true"
+                              />
+                              {s.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Text Size */}
+                    <div className="flex flex-col justify-between gap-3.5 rounded-control border border-line bg-surface-soft/40 p-4 transition-colors hover:border-line-strong">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[14px] font-semibold text-ink">Text size</p>
+                          <p className="mt-0.5 text-[12px] text-muted">
+                            Scale interface typography smoothly across every page.
+                          </p>
+                        </div>
+                        <span className="num shrink-0 rounded-full border border-primary/20 bg-primary-soft px-2.5 py-0.5 text-[10.5px] font-semibold text-primary">
+                          {fontScale === 'compact' ? '94%' : fontScale === 'standard' ? '100%' : '106%'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1 rounded-control border border-line bg-surface-strong/50 p-1">
+                        {([
+                          { id: 'compact', label: 'Compact', glyph: 'text-[11px]' },
+                          { id: 'standard', label: 'Standard', glyph: 'text-[13px]' },
+                          { id: 'large', label: 'Large', glyph: 'text-[15px]' },
+                        ] as const).map((f) => {
+                          const selected = fontScale === f.id
+                          return (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => chooseFontScale(f.id)}
+                              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-3px)] px-2.5 py-2 text-[12.5px] font-semibold transition-all duration-200 ${
+                                selected
+                                  ? 'bg-primary text-on-primary shadow-[0_2px_8px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]'
+                                  : 'text-muted hover:bg-surface-elevated/70 hover:text-ink'
+                              }`}
+                            >
+                              <span className={`font-editorial leading-none ${f.glyph}`} aria-hidden="true">
+                                Aa
+                              </span>
+                              {f.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
