@@ -2,21 +2,24 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { Button, Field } from '../../components/ui'
+import { Alert, useToast } from '../../components/Toast'
+import { arcApi, setAuthToken } from '../../lib/api'
 import { AuthShell } from './AuthShell'
 
 export default function Login() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('prince@arc.app')
+  const toast = useToast()
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     document.title = 'Sign in — Arc'
   }, [])
 
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault()
     const next: typeof errors = {}
     if (!email.trim()) next.email = 'Enter your email address.'
@@ -27,7 +30,32 @@ export default function Login() {
     if (Object.keys(next).length) return
 
     setSubmitting(true)
-    window.setTimeout(() => navigate('/app'), 550)
+    try {
+      const res = await arcApi.auth.login({ email: email.trim(), password })
+      setAuthToken(res.token)
+      try {
+        window.localStorage.setItem('arc-user', JSON.stringify(res.user))
+      } catch {
+        // ignore storage errors
+      }
+      toast.success({
+        title: 'Welcome back',
+        message: 'Signed in to your Arc workspace.',
+      })
+      navigate('/app')
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Unable to sign in right now. Please try again.'
+      setErrors({ form: message })
+      toast.error({
+        title: 'Sign-in failed',
+        message,
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -44,6 +72,15 @@ export default function Login() {
       }
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {errors.form ? (
+          <Alert
+            tone="error"
+            title="Couldn’t sign you in"
+            message={errors.form}
+            onDismiss={() => setErrors((prev) => ({ ...prev, form: undefined }))}
+          />
+        ) : null}
+
         <Field
           label="Email Address"
           type="email"
@@ -71,7 +108,7 @@ export default function Login() {
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="mt-2 text-[13px] font-medium text-muted transition-colors hover:text-primary"
+            className="mt-2 cursor-pointer text-[13px] font-medium text-muted transition-colors hover:text-primary"
           >
             {showPassword ? (
               <span className="inline-flex items-center gap-1.5">
@@ -94,9 +131,9 @@ export default function Login() {
             />
             Remember me
           </label>
-          <button type="button" className="text-[13.5px] font-medium text-primary hover:underline">
-            Forgot password?
-          </button>
+          <Link to="/register" className="text-[13px] font-medium text-primary hover:underline">
+            Create account
+          </Link>
         </div>
 
         <Button type="submit" className="w-full" disabled={submitting}>

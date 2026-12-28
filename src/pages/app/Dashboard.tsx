@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -13,16 +13,17 @@ import {
 } from 'lucide-react'
 import { Button, Card, CardHeader, GlyphPlate, PageHeader, Pill, StatBlock } from '../../components/ui'
 import { LineSeries, ProgressRing, TaskBar } from '../../components/charts'
+import { NewObjectiveCard } from '../../components/NewObjectiveCard'
+import { arcApi } from '../../lib/api'
 import {
-  activeGoals,
+  activeGoals as fallbackActiveGoals,
   agentStatus,
-  demoNote,
-  goal,
-  queueCounts,
-  student,
-  tasks,
+  goal as fallbackGoal,
+  queueCounts as fallbackQueueCounts,
+  student as fallbackStudent,
+  tasks as fallbackTasks,
   tasksToday,
-  weekProgress,
+  weekProgress as fallbackWeekProgress,
 } from '../../lib/data'
 
 const quickActions = [
@@ -32,27 +33,73 @@ const quickActions = [
   { label: 'View Reports', hint: 'Reports', icon: BarChart3, to: '/app/reports' },
 ]
 
+interface DashboardLiveData {
+  student?: { fullName?: string; name?: string }
+  activeGoals?: number
+  goal?: { title: string; daysLeft: number; completion: number; tasks?: Array<{ status: string; title: string; progress?: number }> } | null
+  runningTask?: { title: string; progress?: number } | null
+  queueCounts?: { completed: number; running: number; pending: number; failed: number }
+  weekProgress?: Array<{ label: string; you: number; classAvg: number }>
+  nextDeadline?: { title: string; dueLabel: string; daysLeft: number } | null
+}
+
 export default function Dashboard() {
   useEffect(() => {
     document.title = 'Dashboard — Arc'
   }, [])
 
-  const runningTask = tasks.find((t) => t.status === 'running')
-  const doneToday = tasks.filter((t) => t.status === 'completed').length
+  const [live, setLive] = useState<DashboardLiveData | null>(null)
+
+  function loadLive() {
+    arcApi
+      .dashboard()
+      .then((data) => {
+        setLive(data as DashboardLiveData)
+      })
+      .catch(() => {
+        // silent fallback
+      })
+  }
+
+  useEffect(() => {
+    loadLive()
+  }, [])
+
+  const displayName =
+    live?.student?.fullName?.split(' ')[0] ||
+    live?.student?.name ||
+    fallbackStudent.name
+  const activeGoals = live?.activeGoals ?? fallbackActiveGoals
+  const goalTitle = live?.goal?.title ?? fallbackGoal.title
+  const daysLeft = live?.goal?.daysLeft ?? fallbackGoal.daysLeft
+  const completion = live?.goal?.completion ?? fallbackGoal.completion
+  const queueCounts = live?.queueCounts ?? fallbackQueueCounts
+  const runningTask =
+    live?.runningTask ?? fallbackTasks.find((t) => t.status === 'running')
+  const totalTasks = live?.goal?.tasks?.length ?? fallbackTasks.length
+  const doneToday = queueCounts.completed
+  const weekProgress = live?.weekProgress ?? fallbackWeekProgress
+  const deadline = live?.nextDeadline ?? {
+    title: 'DSA Final Revision',
+    dueLabel: 'Dec 30, 2026',
+    daysLeft: fallbackGoal.daysLeft,
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Overview"
-        title={`Good afternoon, ${student.name}`}
-        description="Your autonomous learning agent is carrying your active goal forward."
+        title={`Good afternoon, ${displayName}`}
+        description="Your autonomous learning agent is carrying your active objectives forward."
         action={
-          <Link to="/app/planner">
-            <Button size="sm">
-              <Plus size={15} aria-hidden="true" />
-              New Goal
-            </Button>
-          </Link>
+          <div className="flex items-center gap-2.5">
+            <Link to="/app/planner">
+              <Button size="sm">
+                <Plus size={15} aria-hidden="true" />
+                New Goal
+              </Button>
+            </Link>
+          </div>
         }
       />
 
@@ -64,13 +111,13 @@ export default function Dashboard() {
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#79B183] nn-pulse-soft" aria-hidden="true" />
+              <span className="h-2 w-2 rounded-full bg-success nn-pulse-soft" aria-hidden="true" />
               <p className="num text-[11px] uppercase tracking-[0.08em] text-on-navy-muted">
                 {agentStatus.state} · {agentStatus.checkpoint}
               </p>
             </div>
             <p className="mt-0.5 truncate text-[14.5px] font-medium text-on-navy">
-              Working on: {runningTask?.title} ({runningTask?.progress ?? 0}%)
+              Working on: {runningTask?.title ?? 'Idle — awaiting objective'} ({runningTask?.progress ?? 0}%)
             </p>
           </div>
         </div>
@@ -82,13 +129,16 @@ export default function Dashboard() {
         </Link>
       </div>
 
+      {/* ── Natural-Language Objective Creator (wired to MongoDB Atlas) */}
+      <NewObjectiveCard onCreated={() => loadLive()} />
+
       {/* ── Headline KPI numbers ─────────────────────────────── */}
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <Card className="p-5">
           <StatBlock
             label="Active Goals"
             value={activeGoals}
-            sub={`${goal.title} · due in ${goal.daysLeft} days`}
+            sub={`${goalTitle.slice(0, 38)} · due in ${daysLeft}d`}
             icon={<Target size={16} />}
             tone="blue"
           />
@@ -98,7 +148,7 @@ export default function Dashboard() {
           <StatBlock
             label="Tasks Today"
             value={tasksToday}
-            sub={`${doneToday} of ${tasks.length} plan tasks finished`}
+            sub={`${doneToday} of ${totalTasks} plan tasks finished`}
             icon={<CheckCircle2 size={16} />}
           />
         </Card>
@@ -106,7 +156,7 @@ export default function Dashboard() {
         <Card className="p-5">
           <StatBlock
             label="Completion"
-            value={`${goal.completion}%`}
+            value={`${completion}%`}
             sub={`${queueCounts.running} running · ${queueCounts.pending} pending`}
             icon={<BarChart3 size={16} />}
             tone="success"
@@ -132,10 +182,10 @@ export default function Dashboard() {
           />
           <div className="flex flex-col gap-6 border-t border-line px-5 py-6 md:flex-row md:items-center">
             <div className="flex shrink-0 justify-center md:w-[152px]">
-              <ProgressRing value={goal.completion} size={132} stroke={11} label="of plan" />
+              <ProgressRing value={completion} size={132} stroke={11} label="of plan" />
             </div>
             <div className="min-w-0 flex-1">
-              <LineSeries data={weekProgress} height={180} markerLabel={`${goal.completion}%`} />
+              <LineSeries data={weekProgress} height={180} markerLabel={`${completion}%`} />
             </div>
           </div>
         </Card>
@@ -147,10 +197,10 @@ export default function Dashboard() {
               <Flag size={16} />
             </GlyphPlate>
             <div className="min-w-0">
-              <p className="font-editorial text-[20px] leading-snug text-ink">DSA Final Revision</p>
-              <p className="num mt-1 text-[12.5px] text-muted">Dec 30, 2026</p>
+              <p className="font-editorial text-[20px] leading-snug text-ink">{deadline.title}</p>
+              <p className="num mt-1 text-[12.5px] text-muted">{deadline.dueLabel}</p>
               <div className="mt-3">
-                <Pill tone="warning">{goal.daysLeft} days left</Pill>
+                <Pill tone="warning">{deadline.daysLeft} days left</Pill>
               </div>
             </div>
           </div>
@@ -158,9 +208,11 @@ export default function Dashboard() {
           <div className="mt-5 border-t border-line px-5 py-4">
             <div className="flex items-baseline justify-between gap-2">
               <p className="num text-[11px] uppercase tracking-[0.06em] text-muted">Current task</p>
-              <p className="num text-[12px] text-primary">{runningTask?.progress}%</p>
+              <p className="num text-[12px] text-primary">{runningTask?.progress ?? 0}%</p>
             </div>
-            <p className="mt-1.5 truncate text-[14px] font-medium text-ink">{runningTask?.title}</p>
+            <p className="mt-1.5 truncate text-[14px] font-medium text-ink">
+              {runningTask?.title ?? 'No task running'}
+            </p>
             <div className="mt-2.5">
               <TaskBar value={runningTask?.progress ?? 0} live />
             </div>
@@ -203,8 +255,6 @@ export default function Dashboard() {
           ))}
         </div>
       </Card>
-
-      <p className="num text-[11.5px] text-muted">{demoNote}</p>
     </div>
   )
 }

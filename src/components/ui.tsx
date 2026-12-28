@@ -20,21 +20,21 @@ export function Logo({ size = 28, onDark = false }: { size?: number; onDark?: bo
           width="32"
           height="32"
           rx="8"
-          fill={onDark ? '#F3F7F6' : '#0F1E22'}
+          fill={onDark ? 'var(--color-on-navy)' : 'var(--color-ink)'}
         />
         <circle
           cx="16"
           cy="16"
           r="9.2"
           fill="none"
-          stroke={onDark ? '#0F1E22' : '#F3F7F6'}
-          strokeOpacity={onDark ? '0.16' : '0.28'}
+          stroke={onDark ? 'var(--color-navy)' : 'var(--color-surface)'}
+          strokeOpacity="0.24"
           strokeWidth="1.4"
         />
         <path
           d="M10.5 20.5 16 10l5.5 10.5"
           fill="none"
-          stroke={onDark ? '#0F1E22' : '#F3F7F6'}
+          stroke={onDark ? 'var(--color-navy)' : 'var(--color-surface)'}
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -68,7 +68,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   primary:
     'bg-primary text-on-primary hover:bg-primary-press active:translate-y-px shadow-[0_1px_2px_rgba(20,20,19,0.14)]',
   dark:
-    'bg-ink text-surface hover:bg-navy-soft active:translate-y-px shadow-[0_1px_2px_rgba(20,20,19,0.16)]',
+    'bg-ink text-surface hover:opacity-90 active:translate-y-px shadow-[0_1px_2px_rgba(20,20,19,0.16)]',
   secondary:
     'bg-surface-soft text-ink border border-line hover:bg-surface-strong hover:border-line-strong',
   outline:

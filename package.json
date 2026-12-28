@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:full": "node scripts/dev-full.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
   },

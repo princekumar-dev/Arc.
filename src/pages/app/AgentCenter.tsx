@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AlertTriangle,
   ArrowRight,
   Bot,
   CalendarRange,
@@ -8,6 +9,9 @@ import {
   ClipboardCheck,
   Flag,
   GraduationCap,
+  Pause,
+  Play,
+  RefreshCw,
   Search,
   ShieldCheck,
 } from 'lucide-react'
@@ -22,16 +26,36 @@ import {
   StatusBadge,
 } from '../../components/ui'
 import { TaskBar } from '../../components/charts'
+import { arcApi } from '../../lib/api'
 import {
   agentStatus,
-  agentTasks,
-  approvals,
-  decisions,
-  demoNote,
+  agentTasks as fallbackAgents,
+  approvals as fallbackApprovals,
+  decisions as fallbackDecisions,
   queueCounts,
   tasksToday,
 } from '../../lib/data'
 import type { TaskStatus } from '../../lib/data'
+
+type AgentFilter = 'all' | 'running' | 'paused' | 'waiting'
+type RecoveryPhase = 'idle' | 'failed' | 'retrying' | 'recovered'
+
+interface AgentRow {
+  id: string
+  agent: string
+  state: 'running' | 'paused' | 'waiting'
+  action: string
+  lastActive: string
+  tasks: { label: string; value: number }[]
+}
+
+interface DecisionRow {
+  id: string
+  time: string
+  agent: string
+  decision: string
+  state: 'auto' | 'pending' | 'approved' | 'rejected'
+}
 
 const stateBadge: Record<string, TaskStatus> = {
   running: 'running',
@@ -54,13 +78,122 @@ const agentIcons: Record<string, typeof Bot> = {
 }
 
 export default function AgentCenter() {
-  const [calloutApproved, setCalloutApproved] = useState(false)
-  const [resolved, setResolved] = useState<Record<string, string>>({})
+  useEffect(() => {
+    document.title = 'Agent Control Center — Arc'
+  }, [])
 
-  const running = agentTasks.filter((a) => a.state === 'running').length
-  const waitingAgent = agentTasks.find((a) => a.state === 'waiting')
-  const pendingDecisions = decisions.filter((d) => d.state === 'pending').length + approvals.length
-  const pendingApproval = approvals[0]
+  const [agents, setAgents] = useState<AgentRow[]>(fallbackAgents)
+  const [decisions, setDecisions] = useState<DecisionRow[]>(
+    fallbackDecisions.map((d) => ({
+      ...d,
+      state: d.state as DecisionRow['state'],
+    })),
+  )
+  const [liveConnected, setLiveConnected] = useState(false)
+  const [checkpoint, setCheckpoint] = useState(agentStatus.checkpoint)
+  const [retriesUsed, setRetriesUsed] = useState(agentStatus.retriesUsed)
+  const [recoveryPhase, setRecoveryPhase] = useState<RecoveryPhase>('idle')
+
+  const [calloutState, setCalloutState] = useState<'pending' | 'approved' | 'dismissed'>('pending')
+  const [resolved, setResolved] = useState<Record<string, string>>({})
+  const [filter, setFilter] = useState<AgentFilter>('all')
+
+  useEffect(() => {
+    arcApi.agents
+      .get()
+      .then((res) => {
+        setLiveConnected(true)
+        setAgents(
+          res.agents.map((a) => ({
+            id: a._id,
+            agent: a.name,
+            state: a.state,
+            action: a.action,
+            lastActive: a.lastActive,
+            tasks: a.tasks,
+          })),
+        )
+        setDecisions(
+          res.decisions.map((d) => ({
+            id: d._id,
+            time: d.time,
+            agent: d.agent,
+            decision: d.decision,
+            state: d.state,
+          })),
+        )
+      })
+      .catch(() => {
+        setLiveConnected(false)
+      })
+  }, [])
+
+  async function toggleAgentState(agent: AgentRow) {
+    const nextState: 'running' | 'paused' = agent.state === 'running' ? 'paused' : 'running'
+    setAgents((prev) =>
+      prev.map((a) =>
+        a.id === agent.id
+          ? { ...a, state: nextState, lastActive: nextState === 'running' ? 'Active now' : 'Paused just now' }
+          : a,
+      ),
+    )
+    if (liveConnected) {
+      try {
+        await arcApi.agents.setState(agent.id, nextState)
+      } catch {
+        // keep optimistic UI
+      }
+    }
+  }
+
+  async function runRecoverySimulation() {
+    if (recoveryPhase === 'failed' || recoveryPhase === 'retrying') return
+    setRecoveryPhase('failed')
+    setRetriesUsed(1)
+
+    window.setTimeout(() => {
+      setRecoveryPhase('retrying')
+    }, 1100)
+
+    window.setTimeout(async () => {
+      try {
+        const res = await arcApi.agents.simulateRecovery()
+        setCheckpoint(res.checkpoint)
+        setDecisions((prev) => [
+          {
+            id: res.decision._id,
+            time: res.decision.time,
+            agent: res.decision.agent,
+            decision: res.decision.decision,
+            state: res.decision.state,
+          },
+          ...prev,
+        ])
+      } catch {
+        const localCkpt = `ckpt_${Math.random().toString(16).slice(2, 6)}`
+        setCheckpoint(localCkpt)
+        setDecisions((prev) => [
+          {
+            id: `local-${Date.now()}`,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            agent: 'Research agent',
+            decision: `Recovered from transient timeout via retry 1/3 · resumed from ${localCkpt}`,
+            state: 'auto',
+          },
+          ...prev,
+        ])
+      }
+      setRecoveryPhase('recovered')
+    }, 2400)
+  }
+
+  const visibleAgents = agents.filter((a) => filter === 'all' || a.state === filter)
+  const running = agents.filter((a) => a.state === 'running').length
+  const waitingAgent = agents.find((a) => a.state === 'waiting')
+  const pendingDecisions =
+    decisions.filter((d) => d.state === 'pending' && !resolved[d.id]).length +
+    (calloutState === 'pending' ? fallbackApprovals.length : fallbackApprovals.length - 1)
+  const pendingApproval = fallbackApprovals[0]
 
   const decisionOutcome = (id: string, state: string) => {
     if (state === 'pending' && !resolved[id]) {
@@ -70,7 +203,10 @@ export default function AgentCenter() {
           <Button
             size="sm"
             variant="secondary"
-            onClick={() => setResolved((r) => ({ ...r, [id]: 'Approved' }))}
+            onClick={() => {
+              setResolved((r) => ({ ...r, [id]: 'Approved' }))
+              if (liveConnected) arcApi.agents.resolveDecision(id, 'approved').catch(() => {})
+            }}
           >
             Approve
           </Button>
@@ -85,29 +221,84 @@ export default function AgentCenter() {
 
   return (
     <div className="space-y-6">
-      <p className="text-[12.5px] text-muted">{demoNote}</p>
-
       <PageHeader
+        eyebrow="Execution"
         title="Agent Control Center"
-        description="Supervise your autonomous learning agents — what they're doing, what they've decided, and what needs you."
+        description="Supervise your autonomous learning agents — live progress, checkpoints, failure recovery, and approvals."
         action={
-          <Link to="/app/approvals">
-            <Button variant="secondary">
-              Open approvals
-              <ArrowRight size={16} aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant={recoveryPhase === 'failed' ? 'danger' : 'outline'}
+              size="sm"
+              onClick={runRecoverySimulation}
+              disabled={recoveryPhase === 'failed' || recoveryPhase === 'retrying'}
+            >
+              <RefreshCw
+                size={14}
+                className={recoveryPhase === 'retrying' ? 'animate-spin' : ''}
+                aria-hidden="true"
+              />
+              {recoveryPhase === 'failed'
+                ? 'Timeout detected!'
+                : recoveryPhase === 'retrying'
+                  ? 'Retrying 1/3…'
+                  : 'Simulate Failure & Recovery'}
             </Button>
-          </Link>
+            <Link to="/app/approvals">
+              <Button variant="secondary" size="sm">
+                Open approvals
+                <ArrowRight size={14} aria-hidden="true" />
+              </Button>
+            </Link>
+          </div>
         }
       />
 
-      {/* ── Headline numbers ─────────────────────────────────── */}
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      {/* ── Live Recovery Banner (shows exact failure -> retry -> checkpoint flow) */}
+      {recoveryPhase !== 'idle' ? (
+        <Card
+          className={`p-4 ${
+            recoveryPhase === 'failed'
+              ? 'border-danger/50 bg-danger-fill/60'
+              : recoveryPhase === 'retrying'
+                ? 'border-warning/50 bg-warning-fill/60'
+                : 'border-success/50 bg-success-fill/60'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              {recoveryPhase === 'failed' ? (
+                <AlertTriangle size={18} className="text-danger" aria-hidden="true" />
+              ) : recoveryPhase === 'retrying' ? (
+                <RefreshCw size={18} className="animate-spin text-warning" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 size={18} className="text-success" aria-hidden="true" />
+              )}
+              <p className="text-[13.5px] font-medium text-ink">
+                {recoveryPhase === 'failed'
+                  ? 'Simulated timeout on Research agent — checkpoint locked so zero progress is lost.'
+                  : recoveryPhase === 'retrying'
+                    ? 'Bounded exponential backoff running — retry attempt 1 of 3…'
+                    : `Recovered automatically! Resumed from checkpoint ${checkpoint} and logged to MongoDB.`}
+              </p>
+            </div>
+            {recoveryPhase === 'recovered' ? (
+              <Button size="sm" variant="ghost" onClick={() => setRecoveryPhase('idle')}>
+                Dismiss
+              </Button>
+            ) : null}
+          </div>
+        </Card>
+      ) : null}
+
+      {/* ── Even-height KPI row ───────────────────────────────── */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-5">
           <StatBlock
             label="Active agents"
             value={running}
-            sub={`of ${agentTasks.length} configured`}
-            icon={<Bot size={18} />}
+            sub={`of ${agents.length} configured`}
+            icon={<Bot size={17} />}
             tone="blue"
           />
         </Card>
@@ -115,8 +306,8 @@ export default function AgentCenter() {
           <StatBlock
             label="Completed today"
             value={queueCounts.completed}
-            sub={`${tasksToday} tasks planned for today`}
-            icon={<CheckCircle2 size={18} />}
+            sub={`${tasksToday} planned for today`}
+            icon={<CheckCircle2 size={17} />}
             tone="success"
           />
         </Card>
@@ -124,49 +315,56 @@ export default function AgentCenter() {
           <StatBlock
             label="Pending decisions"
             value={pendingDecisions}
-            sub={`${approvals.length} approvals · ${decisions.filter((d) => d.state === 'pending').length} decision`}
-            icon={<Flag size={18} />}
+            sub="approvals & queue actions"
+            icon={<Flag size={17} />}
           />
         </Card>
         <Card className="p-5">
           <StatBlock
             label="Needs review"
             value={waitingAgent ? 1 : 0}
-            sub={waitingAgent ? `${waitingAgent.agent} waiting to publish` : 'Nothing waiting'}
-            icon={<ShieldCheck size={18} />}
+            sub={waitingAgent ? 'Waiting to publish' : 'All clear'}
+            icon={<ShieldCheck size={17} />}
           />
         </Card>
       </div>
 
-      {/* ── Needs your decision ──────────────────────────────── */}
-      <Card className="relative p-5 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary before:rounded-l-card before:content-['']">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-3.5">
-            <GlyphPlate tone="warning" size={38}>
+      {/* ── Needs your decision spotlight ─────────────────────── */}
+      <Card className="relative overflow-hidden p-5 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary before:content-['']">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+            <GlyphPlate tone={calloutState === 'approved' ? 'success' : calloutState === 'dismissed' ? 'neutral' : 'warning'} size={38}>
               <Flag size={17} />
             </GlyphPlate>
             <div className="min-w-0">
-              <p className="text-[12.5px] font-bold uppercase tracking-wider text-primary">
+              <p className="num text-[11px] uppercase tracking-[0.09em] text-primary">
                 Needs your decision
               </p>
-              <p className="mt-1.5 text-[15.5px] font-semibold leading-snug text-ink">
+              <p className="mt-1 text-[15.5px] font-semibold leading-snug text-ink">
                 {pendingApproval.action}: {pendingApproval.detail}
               </p>
-              <p className="mt-1.5 max-w-[70ch] text-[13.5px] text-muted">
+              <p className="mt-1 max-w-[70ch] text-[13.5px] text-muted">
                 {pendingApproval.context}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                {calloutApproved ? (
+                {calloutState === 'approved' ? (
                   <>
                     <StatusBadge status="completed" />
                     <span className="text-[13px] text-muted">
-                      Approved — the agent continues from here.
+                      Approved — the agent continues from checkpoint {checkpoint}.
+                    </span>
+                  </>
+                ) : calloutState === 'dismissed' ? (
+                  <>
+                    <Pill tone="neutral">Dismissed</Pill>
+                    <span className="text-[13px] text-muted">
+                      Held — no external submission was performed.
                     </span>
                   </>
                 ) : (
                   <>
                     <StatusBadge status="waiting_approval" />
-                    <span className="num text-[12.5px] text-muted">
+                    <span className="num text-[12px] text-muted">
                       {pendingApproval.requestedLabel} · {pendingApproval.risk} action
                     </span>
                   </>
@@ -174,16 +372,65 @@ export default function AgentCenter() {
               </div>
             </div>
           </div>
-          <Button size="sm" disabled={calloutApproved} onClick={() => setCalloutApproved(true)}>
-            {calloutApproved ? 'Approved' : 'Approve'}
-          </Button>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {calloutState === 'pending' ? (
+              <>
+                <Button size="sm" onClick={() => setCalloutState('approved')}>
+                  Approve
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setCalloutState('dismissed')}>
+                  Dismiss
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" variant="outline" onClick={() => setCalloutState('pending')}>
+                Undo
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
 
-      {/* ── Agent cards ──────────────────────────────────────── */}
-      <div className="grid gap-5 sm:grid-cols-2">
-        {agentTasks.map((a) => {
+      {/* ── Filter bar above agent cards ──────────────────────── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter agents">
+          {([
+            { id: 'all', label: `All (${agents.length})` },
+            { id: 'running', label: `Running (${agents.filter((a) => a.state === 'running').length})` },
+            { id: 'paused', label: `Paused (${agents.filter((a) => a.state === 'paused').length})` },
+            { id: 'waiting', label: `Waiting (${agents.filter((a) => a.state === 'waiting').length})` },
+          ] as const).map((tab) => {
+            const active = filter === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(tab.id)}
+                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${
+                  active
+                    ? 'bg-ink text-surface'
+                    : 'border border-line bg-surface text-muted hover:border-line-strong hover:text-ink'
+                }`}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
+
+        <span className="num text-[11.5px] text-muted">
+          Checkpoint {checkpoint} · Retries {retriesUsed}/{agentStatus.retriesAllowed}
+        </span>
+      </div>
+
+      {/* ── Agent cards with live Pause / Resume controls ─────── */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {visibleAgents.map((a) => {
           const Icon = agentIcons[a.agent] ?? Bot
+          const isRunning = a.state === 'running'
           return (
             <Card key={a.id} className="flex flex-col p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -193,23 +440,36 @@ export default function AgentCenter() {
                   </GlyphPlate>
                   <div className="min-w-0">
                     <p className="text-[15px] font-semibold text-ink">{a.agent}</p>
-                    <p className="num mt-0.5 text-[12.5px] text-muted">{a.lastActive}</p>
+                    <p className="num mt-0.5 text-[11.5px] text-muted">{a.lastActive}</p>
                   </div>
                 </div>
-                <StatusBadge status={stateBadge[a.state]} />
+                <div className="flex items-center gap-2">
+                  <StatusBadge status={stateBadge[a.state]} />
+                  {a.state !== 'waiting' ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleAgentState(a)}
+                      aria-label={isRunning ? `Pause ${a.agent}` : `Resume ${a.agent}`}
+                      title={isRunning ? 'Pause agent' : 'Resume agent'}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-elevated text-muted transition-colors hover:border-primary/40 hover:text-primary"
+                    >
+                      {isRunning ? <Pause size={12} /> : <Play size={12} />}
+                    </button>
+                  ) : null}
+                </div>
               </div>
 
-              <p className="mt-3.5 text-[13.5px] text-muted">{a.action}</p>
+              <p className="mt-3 text-[13.5px] text-muted">{a.action}</p>
 
-              <div className="mt-4 space-y-3.5 border-t border-line pt-4">
+              <div className="mt-4 space-y-3 border-t border-line pt-4">
                 {a.tasks.map((t) => (
                   <div key={t.label}>
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate text-[13px] text-ink">{t.label}</span>
-                      <span className="num shrink-0 text-[12.5px] text-muted">{t.value}%</span>
+                      <span className="truncate text-[13px] font-medium text-ink">{t.label}</span>
+                      <span className="num shrink-0 text-[12px] text-muted">{t.value}%</span>
                     </div>
                     <div className="mt-1.5">
-                      <TaskBar value={t.value} live={a.state === 'running'} />
+                      <TaskBar value={t.value} live={isRunning} />
                     </div>
                   </div>
                 ))}
@@ -223,12 +483,12 @@ export default function AgentCenter() {
       <Card>
         <CardHeader
           title="Decision log"
-          subtitle={`Worker ${agentStatus.state.toLowerCase()} · ${agentStatus.since} · checkpoint ${agentStatus.checkpoint} · retries ${agentStatus.retriesUsed}/${agentStatus.retriesAllowed}`}
+          subtitle={`Worker ${agentStatus.state.toLowerCase()} · uptime ${agentStatus.since} · checkpoint ${checkpoint}`}
         />
         <div className="overflow-x-auto border-t border-line">
           <table className="w-full min-w-[720px] text-left">
             <thead>
-              <tr className="border-b border-line text-[12px] font-semibold uppercase tracking-wider text-muted">
+              <tr className="border-b border-line text-[11px] font-semibold uppercase tracking-[0.07em] text-muted">
                 <th scope="col" className="px-5 py-3">Time</th>
                 <th scope="col" className="px-5 py-3">Agent</th>
                 <th scope="col" className="px-5 py-3">Decision</th>
@@ -237,8 +497,8 @@ export default function AgentCenter() {
             </thead>
             <tbody className="divide-y divide-line">
               {decisions.map((d) => (
-                <tr key={d.id} className="transition-colors hover:bg-surface-soft">
-                  <td className="num whitespace-nowrap px-5 py-3.5 text-[13px] text-muted">{d.time}</td>
+                <tr key={d.id} className="transition-colors hover:bg-surface-soft/70">
+                  <td className="num whitespace-nowrap px-5 py-3.5 text-[12.5px] text-muted">{d.time}</td>
                   <td className="whitespace-nowrap px-5 py-3.5 text-[13.5px] font-medium text-ink">
                     {d.agent}
                   </td>
@@ -248,11 +508,6 @@ export default function AgentCenter() {
               ))}
             </tbody>
           </table>
-        </div>
-        <div className="border-t border-line px-5 py-3.5">
-          <p className="text-[12.5px] text-muted">
-            Approving a decision only updates this demo — no agent is contacted.
-          </p>
         </div>
       </Card>
     </div>

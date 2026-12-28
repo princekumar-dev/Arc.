@@ -2,23 +2,32 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react'
 import { Button, Field } from '../../components/ui'
+import { Alert, useToast } from '../../components/Toast'
+import { arcApi, setAuthToken } from '../../lib/api'
 import { AuthShell } from './AuthShell'
 
 export default function Register() {
   const navigate = useNavigate()
+  const toast = useToast()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [agreed, setAgreed] = useState(false)
-  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; agreed?: string }>({})
+  const [errors, setErrors] = useState<{
+    name?: string
+    email?: string
+    password?: string
+    agreed?: string
+    form?: string
+  }>({})
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     document.title = 'Create account — Arc'
   }, [])
 
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault()
     const next: typeof errors = {}
     if (!name.trim()) next.name = 'Enter your full name.'
@@ -31,7 +40,36 @@ export default function Register() {
     if (Object.keys(next).length) return
 
     setSubmitting(true)
-    window.setTimeout(() => navigate('/app'), 550)
+    try {
+      const res = await arcApi.auth.register({
+        fullName: name.trim(),
+        email: email.trim(),
+        password,
+      })
+      setAuthToken(res.token)
+      try {
+        window.localStorage.setItem('arc-user', JSON.stringify(res.user))
+      } catch {
+        // ignore storage errors
+      }
+      toast.success({
+        title: 'Account created',
+        message: 'Welcome to Arc. Your workspace is ready.',
+      })
+      navigate('/app')
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Unable to create your account right now. Please try again.'
+      setErrors({ form: message })
+      toast.error({
+        title: 'Sign-up failed',
+        message,
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -48,6 +86,15 @@ export default function Register() {
       }
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
+        {errors.form ? (
+          <Alert
+            tone="error"
+            title="Couldn’t create account"
+            message={errors.form}
+            onDismiss={() => setErrors((prev) => ({ ...prev, form: undefined }))}
+          />
+        ) : null}
+
         <Field
           label="Full Name"
           name="name"
@@ -86,7 +133,7 @@ export default function Register() {
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="mt-2 text-[13px] font-medium text-muted transition-colors hover:text-primary"
+            className="mt-2 cursor-pointer text-[13px] font-medium text-muted transition-colors hover:text-primary"
           >
             {showPassword ? (
               <span className="inline-flex items-center gap-1.5">

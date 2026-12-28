@@ -1,8 +1,13 @@
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Logo } from '../../components/ui'
 import { ThemeToggle } from '../../components/ThemeToggle'
 import { AuthIllustration } from '../../components/HeroArt'
+import { Alert, useToast } from '../../components/Toast'
+import { arcApi, setAuthToken } from '../../lib/api'
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const SHOW_OAUTH_PROVIDERS = false
 
 const providers = [
   {
@@ -58,11 +63,64 @@ export function AuthShell({
   footer: ReactNode
 }) {
   const [notice, setNotice] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const toast = useToast()
+
+  // Handle real OAuth callback redirect (?token=... or ?oauth_error=...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('token')
+    const oauthError = params.get('oauth_error')
+    if (oauthError) {
+      const msg = `Sign-in failed (${oauthError}). Please try again.`
+      setNotice(msg)
+      toast.error({ title: 'Sign-in failed', message: msg })
+      return
+    }
+    if (token) {
+      setAuthToken(token)
+      arcApi.auth
+        .me()
+        .then((res) => {
+          try {
+            window.localStorage.setItem('arc-user', JSON.stringify(res.user))
+          } catch {
+            // ignore storage errors
+          }
+          navigate('/app', { replace: true })
+        })
+        .catch(() => {
+          setNotice('Could not complete sign-in. Please try again.')
+        })
+    }
+  }, [navigate])
+
+  async function startOAuth(providerName: string) {
+    const slug = providerName.toLowerCase()
+    setNotice(null)
+    try {
+      const resp = await fetch(`${API_BASE}/auth/oauth/status`)
+      if (resp.ok) {
+        const status = (await resp.json()) as Record<string, boolean>
+        if (!status[slug]) {
+          setNotice(
+            `${providerName} OAuth is free — add ${slug.toUpperCase()}_CLIENT_ID & ${slug.toUpperCase()}_CLIENT_SECRET in backend/.env to activate.`,
+          )
+          return
+        }
+        window.location.href = `${API_BASE}/auth/oauth/${slug}`
+        return
+      }
+      setNotice('Backend server is unreachable. Start `cd backend && npm run dev`.')
+    } catch {
+      setNotice('Backend server is unreachable. Start `cd backend && npm run dev`.')
+    }
+  }
 
   return (
     <div className="grid min-h-dvh w-full overflow-x-hidden bg-ground lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-      {/* Left obsidian editorial panel */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-navy px-10 py-9 text-on-navy lg:flex xl:px-14 xl:py-11">
+      {/* Left theme-aware editorial panel */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-navy-line bg-navy px-10 py-9 text-on-navy transition-colors duration-300 lg:flex xl:px-14 xl:py-11">
         <Link to="/" aria-label="Arc home" className="w-fit">
           <Logo size={30} onDark />
         </Link>
@@ -73,7 +131,7 @@ export function AuthShell({
             Plan · Execute · Adapt
           </p>
           <h2 className="font-editorial mt-3 text-[clamp(2rem,3.4vw,2.75rem)] font-normal leading-[1.06] text-on-navy">
-            Think deeply. Let the agent handle the <span className="italic text-[#2CC3B9]">schedule.</span>
+            Think deeply. Let the agent handle the <span className="italic text-primary">schedule.</span>
           </h2>
           <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-on-navy-muted">
             Your goals become persisted, resumable task graphs — supervised cleanly inside one calm workspace.
@@ -104,40 +162,42 @@ export function AuthShell({
 
             <div className="mt-5">{children}</div>
 
-            <div className="my-5 flex items-center gap-3.5">
-              <span className="h-px flex-1 bg-line" />
-              <span className="num text-[11px] uppercase tracking-[0.08em] text-muted">or</span>
-              <span className="h-px flex-1 bg-line" />
-            </div>
+            {SHOW_OAUTH_PROVIDERS ? (
+              <>
+                <div className="my-5 flex items-center gap-3.5">
+                  <span className="h-px flex-1 bg-line" />
+                  <span className="num text-[11px] uppercase tracking-[0.08em] text-muted">or</span>
+                  <span className="h-px flex-1 bg-line" />
+                </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              {providers.map((p) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  onClick={() => setNotice(`${p.name} sign-in is not enabled in this demo build.`)}
-                  className="inline-flex h-10.5 cursor-pointer items-center justify-center rounded-control border border-line bg-surface-elevated text-muted transition-colors duration-150 hover:border-line-strong hover:bg-surface-soft hover:text-ink"
-                  aria-label={`Continue with ${p.name}`}
-                >
-                  {p.mark}
-                </button>
-              ))}
-            </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {providers.map((p) => (
+                    <button
+                      key={p.name}
+                      type="button"
+                      onClick={() => void startOAuth(p.name)}
+                      className="inline-flex h-10.5 cursor-pointer items-center justify-center rounded-control border border-line bg-surface-elevated text-muted transition-colors duration-150 hover:border-line-strong hover:bg-surface-soft hover:text-ink"
+                      aria-label={`Continue with ${p.name}`}
+                    >
+                      {p.mark}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
 
             {notice ? (
-              <p
-                role="status"
-                className="mt-4 rounded-control border border-warning/20 bg-warning-fill px-3.5 py-2.5 text-[12.5px] font-medium text-warning"
-              >
-                {notice}
-              </p>
+              <Alert
+                tone="warning"
+                title="Attention"
+                message={notice}
+                onDismiss={() => setNotice(null)}
+                className="mt-4"
+              />
             ) : null}
           </div>
 
           <p className="mt-5 text-center text-[14px] text-muted">{footer}</p>
-          <p className="num mt-3 text-center text-[11px] text-muted">
-            Demonstration build — no account is actually created.
-          </p>
         </div>
       </div>
     </div>

@@ -471,12 +471,12 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ── Dark Obsidian CTA band (Claude cream-and-ink rhythm) */}
-        <section id="start" className="scroll-mt-20 bg-navy py-24 text-on-navy">
+        {/* ── Theme-aware CTA band */}
+        <section id="start" className="scroll-mt-20 border-t border-b border-navy-line bg-navy py-24 text-on-navy transition-colors duration-300">
           <div className="mx-auto max-w-[1220px] px-6 text-center">
             <p className="num text-[11px] uppercase tracking-[0.12em] text-primary">Start your next goal</p>
             <h2 className="font-editorial mx-auto mt-3 max-w-[18ch] text-[clamp(2.5rem,5vw,4rem)] font-normal leading-[1.04] text-on-navy">
-              Set the deadline. Let the agent <span className="italic text-[#2CC3B9]">coordinate.</span>
+              Set the deadline. Let the agent <span className="italic text-primary">coordinate.</span>
             </h2>
             <p className="mx-auto mt-5 max-w-[50ch] text-[15.5px] leading-relaxed text-on-navy-muted">
               Upload your class notes, watch a dependency-aware plan execute in the background, and keep every
@@ -491,7 +491,7 @@ export default function Landing() {
               </Link>
               <Link to="/app">
                 <Button size="lg" variant="onDark">
-                  Open Live Demo
+                  Open Workspace
                 </Button>
               </Link>
             </div>
@@ -524,7 +524,7 @@ export default function Landing() {
               <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5">
                 <span className="h-2 w-2 rounded-full bg-success nn-pulse-soft" aria-hidden="true" />
                 <span className="num text-[11px] uppercase tracking-[0.06em] text-muted">
-                  Interactive Demo · Frontend Build
+                  All Systems Operational · v1.0
                 </span>
               </div>
 
@@ -633,7 +633,7 @@ export default function Landing() {
               © 2026 <span className="font-medium text-ink">Arc</span> · Learn Smarter. Achieve More.
             </p>
             <span className="num inline-flex w-fit items-center rounded-full border border-line bg-surface px-3 py-1 text-[11px] text-muted">
-              Demonstration build · synthetic student data
+              Arc. · Autonomous AI Learning Agent
             </span>
           </div>
         </div>

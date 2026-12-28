@@ -18,7 +18,15 @@ pnpm-debug.log*
 .env
 .env.local
 .env.*.local
+backend/.env
+backend/node_modules
+backend/storage
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# Reference & temporary files (not part of Arc)
+TASKPILOT-AI-main/
+abtalks-master/
+tmp-qa.mjs

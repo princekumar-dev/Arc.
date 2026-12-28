@@ -911,20 +911,140 @@ export function HeroArt({ className = '' }: { className?: string }) {
 export function AuthIllustration({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 380 260" className={className} aria-hidden="true">
-      <g fill="none" stroke="#F3F7F6">
-        <circle cx="190" cy="130" r="102" strokeOpacity="0.1" strokeWidth="1" />
-        <circle cx="190" cy="130" r="70" strokeOpacity="0.16" strokeWidth="1" strokeDasharray="5 7" />
-        <path d="M90 180 Q 190 42 290 180" stroke="#2CC3B9" strokeOpacity="0.7" strokeWidth="1.6" />
-        <path d="M110 92 Q 190 212 270 92" stroke="#68B0E2" strokeOpacity="0.5" strokeWidth="1.4" />
-      </g>
-      <circle cx="190" cy="130" r="24" fill="#172B30" stroke="#2CC3B9" strokeWidth="1.5" />
-      <path d="M180 137 L190 119 L200 137" fill="none" stroke="#F3F7F6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="190" cy="119" r="2.8" fill="#2CC3B9" />
+      <defs>
+        <radialGradient id="auth-core-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.28" />
+          <stop offset="55%" stopColor="var(--color-accent)" stopOpacity="0.1" />
+          <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
+        </radialGradient>
+        <path id="auth-arc-a" d="M84 184 Q 190 36 296 184" />
+        <path id="auth-arc-b" d="M106 88 Q 190 218 274 88" />
+      </defs>
 
-      <circle cx="90" cy="180" r="5.5" fill="#2CC3B9" />
-      <circle cx="290" cy="180" r="5.5" fill="#68B0E2" />
-      <circle cx="110" cy="92" r="4.5" fill="#52C093" />
-      <circle cx="270" cy="92" r="4.5" fill="#F3F7F6" fillOpacity="0.75" />
+      {/* Soft breathing ambient aura */}
+      <circle
+        cx="190"
+        cy="130"
+        r="116"
+        fill="url(#auth-core-glow)"
+        className="nn-pulse-soft"
+        style={{ transformBox: 'fill-box', transformOrigin: 'center', animationDuration: '5.5s' }}
+      />
+
+      {/* Slowly orbiting architectural rings */}
+      <g
+        fill="none"
+        stroke="var(--color-on-navy)"
+        className="nn-orbit"
+        style={{ transformOrigin: '190px 130px', animationDuration: '64s' }}
+      >
+        <circle cx="190" cy="130" r="104" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="3 11" />
+      </g>
+      <g
+        fill="none"
+        stroke="var(--color-primary)"
+        className="nn-orbit"
+        style={{
+          transformOrigin: '190px 130px',
+          animationDuration: '42s',
+          animationDirection: 'reverse',
+        }}
+      >
+        <circle cx="190" cy="130" r="72" strokeOpacity="0.32" strokeWidth="1.2" strokeDasharray="6 8" />
+      </g>
+
+      {/* Static hairline outer ring for calm grounding */}
+      <circle cx="190" cy="130" r="104" fill="none" stroke="var(--color-on-navy)" strokeOpacity="0.1" strokeWidth="1" />
+
+      {/* Flowing arc trajectories */}
+      <use
+        href="#auth-arc-a"
+        fill="none"
+        stroke="var(--color-primary)"
+        strokeOpacity="0.65"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <use
+        href="#auth-arc-b"
+        fill="none"
+        stroke="var(--color-accent)"
+        strokeOpacity="0.58"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+
+      {/* Gentle gliding light pulses along both arcs */}
+      <circle r="3.6" fill="var(--color-primary)" opacity="0.95">
+        <animateMotion dur="5.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.42 0 0.58 1">
+          <mpath href="#auth-arc-a" />
+        </animateMotion>
+      </circle>
+      <circle r="6" fill="var(--color-primary)" opacity="0.22">
+        <animateMotion dur="5.2s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.42 0 0.58 1">
+          <mpath href="#auth-arc-a" />
+        </animateMotion>
+      </circle>
+
+      <circle r="3.2" fill="var(--color-accent)" opacity="0.92">
+        <animateMotion dur="6.4s" begin="-2.2s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.42 0 0.58 1">
+          <mpath href="#auth-arc-b" />
+        </animateMotion>
+      </circle>
+      <circle r="5.5" fill="var(--color-accent)" opacity="0.2">
+        <animateMotion dur="6.4s" begin="-2.2s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.42 0 0.58 1">
+          <mpath href="#auth-arc-b" />
+        </animateMotion>
+      </circle>
+
+      {/* Central Arc core emblem with soft breathing ring */}
+      <circle
+        cx="190"
+        cy="130"
+        r="30"
+        fill="none"
+        stroke="var(--color-primary)"
+        strokeOpacity="0.28"
+        strokeWidth="1"
+        className="nn-pulse-soft"
+        style={{ transformBox: 'fill-box', transformOrigin: 'center', animationDuration: '4s' }}
+      />
+      <circle cx="190" cy="130" r="24" fill="var(--color-navy-soft)" stroke="var(--color-primary)" strokeWidth="1.6" />
+      <path
+        d="M180 137.5 L190 119 L200 137.5"
+        fill="none"
+        stroke="var(--color-on-navy)"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="190" cy="119" r="2.9" fill="var(--color-primary)" />
+
+      {/* Staggered pulsing satellite nodes */}
+      {[
+        { cx: 84, cy: 184, fill: 'var(--color-primary)', r: 5, delay: '0s' },
+        { cx: 296, cy: 184, fill: 'var(--color-accent)', r: 5, delay: '1.1s' },
+        { cx: 106, cy: 88, fill: 'var(--color-success)', r: 4.5, delay: '2.2s' },
+        { cx: 274, cy: 88, fill: 'var(--color-on-navy)', r: 4.5, delay: '3.1s' },
+      ].map((n) => (
+        <g key={`${n.cx}-${n.cy}`}>
+          <circle
+            cx={n.cx}
+            cy={n.cy}
+            r={n.r + 5}
+            fill={n.fill}
+            fillOpacity="0.16"
+            className="nn-pulse-soft"
+            style={{
+              transformBox: 'fill-box',
+              transformOrigin: 'center',
+              animationDelay: n.delay,
+              animationDuration: '4.4s',
+            }}
+          />
+          <circle cx={n.cx} cy={n.cy} r={n.r} fill={n.fill} fillOpacity={n.fill === 'var(--color-on-navy)' ? 0.85 : 1} />
+        </g>
+      ))}
     </svg>
   )
 }

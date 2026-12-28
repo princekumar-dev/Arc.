@@ -97,6 +97,30 @@ export function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [bellOpen, setBellOpen] = useState(false)
+  const [currentUser] = useState<{ fullName: string; initials: string; email: string }>(() => {
+    try {
+      const raw = window.localStorage.getItem('arc-user')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed?.fullName) {
+          return {
+            fullName: parsed.fullName,
+            initials:
+              parsed.initials ||
+              parsed.fullName
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((p: string) => p[0]?.toUpperCase() || '')
+                .join(''),
+            email: parsed.email || '',
+          }
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return { fullName: student.fullName, initials: student.initials, email: student.email }
+  })
 
   const location = useLocation()
   const navigate = useNavigate()
@@ -151,7 +175,7 @@ export function AppShell() {
   const unread = notifications.filter((n) => n.unread).length
 
   const sidebar = (isDesktop = false) => (
-    <div className="flex h-full flex-col bg-navy px-3 py-3.5 pb-4">
+    <div className="flex h-full flex-col border-r border-navy-line bg-navy px-3 py-3.5 pb-4 transition-colors duration-300">
       <div className="flex items-center justify-between gap-2 px-2 pb-3.5">
         <NavLink to="/" aria-label="Arc home">
           <Logo onDark />
@@ -165,7 +189,7 @@ export function AppShell() {
             }}
             aria-label="Minimize sidebar to bottom logo dock"
             title="Minimize to logo dock"
-            className="group inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-on-navy-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:border-primary/60 hover:bg-primary/15 hover:text-on-navy hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primary)_22%,transparent),0_2px_10px_color-mix(in_srgb,var(--color-primary)_28%,transparent)] active:scale-95"
+            className="group inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-navy-line bg-navy-soft/70 text-on-navy-muted transition-all duration-200 hover:border-primary/60 hover:bg-primary/15 hover:text-on-navy hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primary)_22%,transparent),0_2px_10px_color-mix(in_srgb,var(--color-primary)_28%,transparent)] active:scale-95"
           >
             <PanelLeftClose
               size={14}
@@ -263,19 +287,27 @@ export function AppShell() {
           className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 py-1.5 transition-colors hover:bg-navy-soft"
         >
           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[11px] font-semibold text-on-navy ring-1 ring-primary/40">
-            {student.initials}
+            {currentUser.initials}
           </span>
           <span className="min-w-0">
             <span className="block truncate text-[12.5px] font-medium text-on-navy">
-              {student.fullName}
+              {currentUser.fullName}
             </span>
             <span className="num block truncate text-[10px] text-on-navy-muted">
-              DSA Goal · 2d left
+              {currentUser.email || 'Active session'}
             </span>
           </span>
         </NavLink>
         <NavLink
           to="/login"
+          onClick={() => {
+            try {
+              window.localStorage.removeItem('arc-auth-token')
+              window.localStorage.removeItem('arc-user')
+            } catch {
+              // ignore storage errors
+            }
+          }}
           aria-label="Sign out"
           title="Sign out"
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-on-navy-muted transition-colors hover:bg-navy-soft hover:text-on-navy"
@@ -437,7 +469,7 @@ export function AppShell() {
                 aria-label="Your profile"
                 className="inline-flex h-9.5 w-9.5 items-center justify-center rounded-full bg-ink text-[12px] font-semibold text-surface transition-transform duration-150 ease-out-expo hover:scale-105"
               >
-                {student.initials}
+                {currentUser.initials}
               </NavLink>
             </div>
           </div>
@@ -459,7 +491,7 @@ export function AppShell() {
       >
         {/* Animated glass menu flowing upward from the bottom-left logo */}
         <div
-          className={`absolute bottom-[calc(100%+12px)] left-0 w-[288px] origin-bottom-left overflow-hidden rounded-2xl border border-navy-line bg-navy/95 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_54px_rgba(0,0,0,0.42)] backdrop-blur-2xl will-change-transform transition-[transform,opacity,filter] duration-[320ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`absolute bottom-[calc(100%+12px)] left-0 w-[288px] origin-bottom-left overflow-hidden rounded-2xl border border-navy-line bg-navy/95 p-3.5 shadow-[0_20px_54px_rgba(16,27,30,0.18)] backdrop-blur-2xl will-change-transform transition-[transform,opacity,filter] duration-[320ms] ease-[cubic-bezier(0.16,1,0.3,1)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_54px_rgba(0,0,0,0.42)] ${
             dockOpen
               ? 'translate-y-0 scale-100 opacity-100 blur-0 pointer-events-auto'
               : 'translate-y-4 scale-95 opacity-0 blur-[4px] pointer-events-none'
@@ -475,7 +507,7 @@ export function AppShell() {
                 setCollapsed(false)
                 setDockOpen(false)
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-navy-soft px-2.5 py-1 text-[11px] font-medium text-on-navy transition-all hover:border-primary/50 hover:bg-primary hover:text-on-primary"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-navy-line bg-navy-soft px-2.5 py-1 text-[11px] font-medium text-on-navy transition-all hover:border-primary/50 hover:bg-primary hover:text-on-primary"
             >
               <PanelLeftOpen size={11.5} aria-hidden="true" />
               Pin sidebar
@@ -573,11 +605,11 @@ export function AppShell() {
             <X size={20} className="text-on-navy transition-transform duration-200" aria-hidden="true" />
           ) : (
             <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" className="transition-transform duration-300 group-hover:scale-105">
-              <circle cx="16" cy="16" r="10.5" fill="none" stroke="#F3F7F6" strokeOpacity="0.22" strokeWidth="1.4" />
+              <circle cx="16" cy="16" r="10.5" fill="none" stroke="var(--color-on-navy)" strokeOpacity="0.22" strokeWidth="1.4" />
               <path
                 d="M10.5 21 16 10l5.5 11"
                 fill="none"
-                stroke="#F3F7F6"
+                stroke="var(--color-on-navy)"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"

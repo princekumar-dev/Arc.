@@ -28,18 +28,18 @@
   --color-surface-soft: #e4eae8;
   --color-surface-strong: #d7e0de;
 
-  /* ── Deep Pine-Slate shell (sidebar & dark CTA bands) ─────── */
-  --color-navy: #0f1e22;
-  --color-navy-deep: #091316;
-  --color-navy-line: #233b41;
-  --color-navy-soft: #172b30;
+  /* ── Theme-aware architectural shell (light in light mode, obsidian in dark) ─ */
+  --color-navy: #e5eeed;
+  --color-navy-deep: #d9e5e3;
+  --color-navy-line: #c7d6d4;
+  --color-navy-soft: #d7e5e3;
 
   /* ── Ink ──────────────────────────────────────────────────── */
   --color-ink: #101b1e;
   --color-muted: #4e6267;
   --color-on-primary: #f8faf9;
-  --color-on-navy: #f3f7f6;
-  --color-on-navy-muted: #98b0b5;
+  --color-on-navy: #101b1e;
+  --color-on-navy-muted: #4a6065;
 
   /* ── Hairline mineral borders ─────────────────────────────── */
   --color-line: #d3dcda;
@@ -341,10 +341,12 @@
   --color-accent-deep: #1d4c75;
   --color-accent-soft: #e8f2fa;
 
-  --color-navy: #0e1a26;
-  --color-navy-deep: #081018;
-  --color-navy-soft: #172a3c;
-  --color-navy-line: #243e57;
+  --color-navy: #e5edf5;
+  --color-navy-deep: #d8e4f0;
+  --color-navy-soft: #d7e4f1;
+  --color-navy-line: #c2d4e6;
+  --color-on-navy: #101b24;
+  --color-on-navy-muted: #465d73;
 }
 .dark[data-accent="cobalt"] {
   --color-ground: #091017;
@@ -371,6 +373,8 @@
   --color-navy-deep: #04070a;
   --color-navy-soft: #112030;
   --color-navy-line: #1e3348;
+  --color-on-navy: #edf4fa;
+  --color-on-navy-muted: #8fa6ba;
 }
 
 [data-accent="sage"] {
@@ -385,10 +389,12 @@
   --color-accent-deep: #245742;
   --color-accent-soft: #e5f2ec;
 
-  --color-navy: #0f1f18;
-  --color-navy-deep: #09130f;
-  --color-navy-soft: #183026;
-  --color-navy-line: #264739;
+  --color-navy: #e4f0ea;
+  --color-navy-deep: #d6e7de;
+  --color-navy-soft: #d5e6dd;
+  --color-navy-line: #c0d6ca;
+  --color-on-navy: #101d17;
+  --color-on-navy-muted: #456053;
 }
 .dark[data-accent="sage"] {
   --color-ground: #0a120e;
@@ -415,6 +421,8 @@
   --color-navy-deep: #040806;
   --color-navy-soft: #11221b;
   --color-navy-line: #1e382d;
+  --color-on-navy: #edf6f1;
+  --color-on-navy-muted: #8fb0a0;
 }
 
 [data-accent="indigo"] {
@@ -429,10 +437,12 @@
   --color-accent-deep: #3d4278;
   --color-accent-soft: #eceef8;
 
-  --color-navy: #141524;
-  --color-navy-deep: #0c0d17;
-  --color-navy-soft: #21233a;
-  --color-navy-line: #323556;
+  --color-navy: #e8e9f5;
+  --color-navy-deep: #dcdef0;
+  --color-navy-soft: #d9dcf0;
+  --color-navy-line: #c6cae3;
+  --color-on-navy: #141628;
+  --color-on-navy-muted: #4b4f70;
 }
 .dark[data-accent="indigo"] {
   --color-ground: #0c0d16;
@@ -459,6 +469,8 @@
   --color-navy-deep: #05050a;
   --color-navy-soft: #151728;
   --color-navy-line: #252844;
+  --color-on-navy: #f0f1fa;
+  --color-on-navy-muted: #989cb8;
 }
 
 /* ── Liquid Glassmorphism Card System (smooth theme wash) ─── */
