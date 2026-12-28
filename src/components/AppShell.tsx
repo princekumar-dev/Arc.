@@ -249,6 +249,7 @@ export function AppShell() {
 
       <nav
         aria-label="Primary"
+        data-tour="sidebar-nav"
         className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <div className="flex h-full min-h-fit flex-col justify-evenly gap-2">
@@ -266,6 +267,7 @@ export function AppShell() {
                     key={item.to}
                     to={item.to}
                     end={item.end}
+                    data-tour={item.to === '/app/approvals' ? 'nav-approvals' : undefined}
                     className={({ isActive }) =>
                       `group flex items-center gap-2.5 rounded-control px-2.5 py-[clamp(4px,0.72vh,8px)] text-[13px] font-medium leading-tight transition-all duration-150 ${
                         isActive
@@ -417,7 +419,7 @@ export function AppShell() {
             </button>
 
             {/* Search */}
-            <div ref={searchRef} className="relative min-w-0 max-w-[400px] flex-1">
+            <div ref={searchRef} data-tour="topbar-search" className="relative min-w-0 max-w-[400px] flex-1">
               <Search
                 size={15}
                 className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
@@ -472,7 +474,9 @@ export function AppShell() {
                 {today.weekday} · {today.short}
               </span>
 
-              <ThemeToggle />
+              <div data-tour="topbar-theme" className="inline-flex">
+                <ThemeToggle />
+              </div>
 
               {/* Notifications */}
               <div ref={bellRef} className="relative">

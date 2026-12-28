@@ -127,7 +127,10 @@ export default function Dashboard() {
       />
 
       {/* ── Live agent status strip ───────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-navy px-5 py-4 text-on-navy">
+      <div
+        data-tour="agent-strip"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-navy px-5 py-4 text-on-navy"
+      >
         <div className="flex min-w-0 items-center gap-3.5">
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-soft text-primary">
             <Bot size={17} aria-hidden="true" />
@@ -157,6 +160,7 @@ export default function Dashboard() {
       {/* ── Natural-Language Objective Creator (wired to MongoDB Atlas) */}
       <div
         id="first-objective-card"
+        data-tour="objective-creator"
         className={`rounded-card transition-all duration-300 ${
           highlightObjective ? 'ring-2 ring-primary ring-offset-2 ring-offset-ground' : ''
         }`}
