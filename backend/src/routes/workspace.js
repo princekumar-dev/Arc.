@@ -16,23 +16,67 @@ const upload = multer({ dest: uploadsDir, limits: { fileSize: 15 * 1024 * 1024 }
 const router = Router()
 router.use(resolveUser)
 
-/* ── AI Tutor (with optional OpenAI-compatible LLM support) ─ */
-async function generateTutorReply({ prompt, subject }) {
+/* ── AI Agent Console (grounded in workspace state & uploaded docs) ─ */
+async function buildWorkspaceContext(userId) {
+  const [docs, goals, approvals, reports] = await Promise.all([
+    StudyDocument.find({ userId }).sort({ createdAt: -1 }).limit(8),
+    Goal.find({ userId }).sort({ createdAt: -1 }).limit(3),
+    Approval.find({ userId, status: 'pending' }).sort({ createdAt: -1 }).limit(5),
+    Report.find({ userId }).sort({ createdAt: -1 }).limit(3),
+  ])
+
+  const docLines = docs.map((d) => {
+    let snippet = ''
+    if (d.storagePath && fs.existsSync(d.storagePath)) {
+      try {
+        if (d.kind === 'txt' || /\.(txt|md|csv|json)$/i.test(d.name)) {
+          snippet = fs.readFileSync(d.storagePath, 'utf-8').slice(0, 1200).trim()
+        }
+      } catch {
+        // ignore read error
+      }
+    }
+    const topics = d.topics?.length ? ` (topics: ${d.topics.join(', ')})` : ''
+    return `- ${d.name}${topics}${snippet ? `\n  Excerpt: ${snippet}` : ''}`
+  })
+
+  const goalLines = goals.map(
+    (g) => `- "${g.title}" [${g.status}, ${g.completion}% complete, due ${g.deadlineLabel}]`,
+  )
+  const approvalLines = approvals.map((a) => `- ${a.title} (${a.risk})`)
+  const reportLines = reports.map((r) => `- ${r.title} (${r.date})`)
+
+  return [
+    'Arc. Workspace State:',
+    goalLines.length ? `Active/Recent Objectives:\n${goalLines.join('\n')}` : 'Objectives: None yet.',
+    approvalLines.length ? `Pending Approval Gates:\n${approvalLines.join('\n')}` : 'Pending Approvals: None.',
+    reportLines.length ? `Completion Reports:\n${reportLines.join('\n')}` : 'Completion Reports: None yet.',
+    docLines.length ? `Uploaded Sources & Context:\n${docLines.join('\n')}` : 'Uploaded Documents: None yet.',
+  ].join('\n\n')
+}
+
+async function generateTutorReply({ prompt, subject, userId }) {
   const apiKey = process.env.LLM_API_KEY?.trim()
   if (apiKey) {
     try {
-      const baseUrl = (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '')
-      const model = process.env.LLM_MODEL || 'gpt-4o-mini'
+      const workspaceContext = await buildWorkspaceContext(userId)
+      const baseUrl = (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '')
+      const model = process.env.LLM_MODEL || 'openai/gpt-4o-mini'
       const resp = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
+          'HTTP-Referer': process.env.FRONTEND_URL || 'http://localhost:5173',
+          'X-Title': 'Arc Autonomous Background Agent',
         },
         body: JSON.stringify({
           model,
           messages: [
-            { role: 'system', content: `You are Arc, a clear, concise AI learning tutor specializing in ${subject}.` },
+            {
+              role: 'system',
+              content: `You are Arc, the built-in AI assistant inside the Arc Autonomous Background Task Execution Agent website. You have access to the user's live workspace state and uploaded documents below. Answer clearly and concisely using this real context.\n\n${workspaceContext}`,
+            },
             { role: 'user', content: prompt },
           ],
           temperature: 0.4,
@@ -108,7 +152,11 @@ router.post('/tutor/threads/:id/messages', async (req, res, next) => {
     }
     thread.messages.push({ role: 'user', text: text.trim(), time })
 
-    const replyText = await generateTutorReply({ prompt: text.trim(), subject: thread.subject })
+    const replyText = await generateTutorReply({
+      prompt: text.trim(),
+      subject: thread.subject,
+      userId: req.user._id,
+    })
     thread.messages.push({ role: 'assistant', text: replyText, time })
     await thread.save()
 
