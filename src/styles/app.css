@@ -740,20 +740,39 @@
 /* Ambient gradient drift & backdrop styles */
 .arc-ambient-layer {
   opacity: 0;
+  z-index: 40;
   transition: opacity 700ms ease;
   background:
-    radial-gradient(60% 50% at 12% 14%, color-mix(in srgb, var(--color-primary) 13%, transparent), transparent 68%),
-    radial-gradient(50% 45% at 88% 82%, color-mix(in srgb, var(--color-accent) 11%, transparent), transparent 70%);
+    radial-gradient(58% 48% at 14% 12%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent 68%),
+    radial-gradient(52% 46% at 88% 82%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%);
 }
 
 [data-ambient="on"] .arc-ambient-layer,
-[data-backdrop="aura"] .arc-ambient-layer {
+[data-backdrop="aura"] .arc-ambient-layer,
+html:not([data-backdrop="dots"]):not([data-backdrop="minimal"]) .arc-ambient-layer {
   opacity: 1;
+}
+
+.dark .arc-ambient-layer {
+  background:
+    radial-gradient(58% 48% at 14% 12%, color-mix(in srgb, var(--color-primary) 18%, transparent), transparent 68%),
+    radial-gradient(52% 46% at 88% 82%, color-mix(in srgb, var(--color-accent) 15%, transparent), transparent 70%);
+}
+
+[data-backdrop="aura"] main,
+html:not([data-backdrop="dots"]):not([data-backdrop="minimal"]) main {
+  background-image:
+    radial-gradient(62% 50% at 18% 0%, color-mix(in srgb, var(--color-primary) 14%, transparent), transparent 66%),
+    radial-gradient(52% 46% at 92% 96%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent 68%);
+}
+
+[data-backdrop="dots"] .arc-ambient-layer {
+  opacity: 0;
 }
 
 [data-backdrop="dots"] main,
 [data-backdrop="dots"] .nn-dot-grid {
-  background-image: radial-gradient(color-mix(in srgb, var(--color-primary) 20%, transparent) 1.1px, transparent 1.1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-primary) 24%, transparent) 1.2px, transparent 1.2px);
   background-size: 22px 22px;
 }
 
@@ -761,6 +780,7 @@
   opacity: 0 !important;
 }
 
+[data-backdrop="minimal"] main,
 [data-backdrop="minimal"] .nn-dot-grid {
   background-image: none;
 }

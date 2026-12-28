@@ -175,8 +175,8 @@ export function AppShell() {
   const unread = notifications.filter((n) => n.unread).length
 
   const sidebar = (isDesktop = false) => (
-    <div className="flex h-full min-h-0 flex-col border-r border-navy-line bg-navy px-3 py-2.5 transition-colors duration-300">
-      <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2">
+    <div className="flex h-full min-h-0 flex-col border-r border-navy-line bg-navy px-3 py-[clamp(6px,1.2vh,12px)] transition-colors duration-300">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-[clamp(6px,1vh,10px)]">
         <NavLink to="/" aria-label="Arc home">
           <Logo onDark />
         </NavLink>
@@ -203,25 +203,25 @@ export function AppShell() {
 
       <nav
         aria-label="Primary"
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div className="my-auto flex flex-col gap-[clamp(0.55rem,1.8vh,1.25rem)] py-1">
+        <div className="my-auto flex flex-col gap-[clamp(6px,1.2vh,16px)] py-[2px]">
           {navGroups.map((group, gi) => (
             <div
               key={group.label}
-              className={gi > 0 ? 'border-t border-navy-line/60 pt-[clamp(0.5rem,1.5vh,1.05rem)]' : ''}
+              className={gi > 0 ? 'border-t border-navy-line/60 pt-[clamp(6px,1.1vh,14px)]' : ''}
             >
-              <p className="num mb-[clamp(0.25rem,0.6vh,0.45rem)] px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
+              <p className="num mb-[clamp(2px,0.5vh,6px)] px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
                 {group.label}
               </p>
-              <div className="space-y-[clamp(0.15rem,0.4vh,0.3rem)]">
+              <div className="space-y-[clamp(1px,0.35vh,4px)]">
                 {group.items.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `group flex items-center gap-2.5 rounded-control px-3 py-[clamp(0.36rem,0.85vh,0.56rem)] text-[13.5px] font-medium leading-snug transition-all duration-150 ${
+                      `group flex items-center gap-2.5 rounded-control px-2.5 py-[clamp(4px,0.72vh,8px)] text-[13px] font-medium leading-tight transition-all duration-150 ${
                         isActive
                           ? 'bg-primary text-on-primary shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_35%,transparent)]'
                           : 'text-on-navy-muted hover:bg-navy-soft hover:text-on-navy'
@@ -231,7 +231,7 @@ export function AppShell() {
                     {({ isActive }) => (
                       <>
                         <item.icon
-                          size={15.5}
+                          size={15}
                           strokeWidth={isActive ? 2.1 : 1.85}
                           aria-hidden="true"
                           className="shrink-0"
@@ -247,7 +247,7 @@ export function AppShell() {
                         ) : null}
                         {'badge' in item && item.badge ? (
                           <span
-                            className={`num inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold ${
+                            className={`num inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[9.5px] font-semibold ${
                               isActive
                                 ? 'bg-white/20 text-on-primary'
                                 : 'bg-navy-line text-on-navy'
@@ -269,7 +269,7 @@ export function AppShell() {
       {/* Interactive live agent status card */}
       <NavLink
         to="/app/agent"
-        className="mx-1 mt-1.5 shrink-0 block rounded-control border border-navy-line bg-navy-soft/80 px-3 py-2 transition-all duration-150 hover:border-primary/50 hover:bg-navy-soft"
+        className="mx-1 mt-[clamp(6px,1vh,10px)] shrink-0 block rounded-control border border-navy-line bg-navy-soft/80 px-3 py-[clamp(6px,0.9vh,9px)] transition-all duration-150 hover:border-primary/50 hover:bg-navy-soft"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

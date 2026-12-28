@@ -395,8 +395,7 @@ export default function Settings() {
 
   function chooseBackdrop(next: 'aura' | 'dots' | 'minimal') {
     setBackdropStyle(next)
-    if (next === 'aura') document.documentElement.removeAttribute('data-backdrop')
-    else document.documentElement.setAttribute('data-backdrop', next)
+    document.documentElement.setAttribute('data-backdrop', next)
     try {
       window.localStorage.setItem('arc-backdrop', next)
     } catch {
