@@ -822,17 +822,11 @@ html:not([data-backdrop="dots"]):not([data-backdrop="minimal"]) body {
   animation: arc-flow-bar 12s ease infinite;
 }
 
-/* Smooth cross-fade across surfaces, badges, buttons, and logo when ambient gradient drift is on */
-[data-ambient="on"] body,
-[data-ambient="on"] aside,
-[data-ambient="on"] header,
-[data-ambient="on"] nav a,
-[data-ambient="on"] button,
-[data-ambient="on"] .nn-glass-card,
-[data-ambient="on"] svg circle,
-[data-ambient="on"] svg path,
-[data-ambient="on"] svg rect {
-  transition-property: background-color, border-color, color, fill, stroke, box-shadow;
-  transition-duration: 1800ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+/* During ambient gradient drift, disable competing element-level color transitions
+   so EVERY element (logo, badges, buttons, borders, cards, dots, SVGs) updates on the
+   exact same 60fps interpolated frame with zero blink or two-color lag. */
+html[data-ambient="on"] *,
+html[data-ambient="on"] *::before,
+html[data-ambient="on"] *::after {
+  transition-property: transform, opacity, filter, width, height, padding, margin !important;
 }

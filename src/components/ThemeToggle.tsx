@@ -132,7 +132,9 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       }
     })
 
-    if (!toDark) {
+    if (toDark) {
+      document.documentElement.classList.add('theme-to-dark')
+    } else {
       document.documentElement.classList.add('theme-to-light')
     }
 
@@ -149,7 +151,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
         pseudoElement: toDark ? '::view-transition-new(root)' : '::view-transition-old(root)',
       })
       anim.onfinish = () => {
-        document.documentElement.classList.remove('theme-to-light')
+        document.documentElement.classList.remove('theme-to-light', 'theme-to-dark')
       }
     })
   }
