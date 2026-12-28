@@ -203,61 +203,63 @@ export function AppShell() {
 
       <nav
         aria-label="Primary"
-        className="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-y-auto px-1 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {navGroups.map((group, gi) => (
-          <div key={group.label} className={gi > 0 ? 'border-t border-navy-line/60 pt-2.5' : ''}>
-            <p className="num mb-1 px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
-              {group.label}
-            </p>
-            <div className="space-y-0.5">
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `group flex items-center gap-3 rounded-control px-3 py-1.5 text-[13.5px] font-medium transition-all duration-150 ${
-                      isActive
-                        ? 'bg-primary text-on-primary shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_35%,transparent)]'
-                        : 'text-on-navy-muted hover:bg-navy-soft hover:text-on-navy'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <item.icon
-                        size={16}
-                        strokeWidth={isActive ? 2.1 : 1.85}
-                        aria-hidden="true"
-                      />
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {'live' in item && item.live ? (
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full nn-pulse-soft ${
-                            isActive ? 'bg-on-primary' : 'bg-success'
-                          }`}
-                          aria-label="Live"
+        <div className="my-auto flex flex-col gap-3.5 py-1">
+          {navGroups.map((group, gi) => (
+            <div key={group.label} className={gi > 0 ? 'border-t border-navy-line/60 pt-3' : ''}>
+              <p className="num mb-1.5 px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
+                {group.label}
+              </p>
+              <div className="space-y-1">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      `group flex items-center gap-3 rounded-control px-3 py-2 text-[13.5px] font-medium transition-all duration-150 ${
+                        isActive
+                          ? 'bg-primary text-on-primary shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_35%,transparent)]'
+                          : 'text-on-navy-muted hover:bg-navy-soft hover:text-on-navy'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <item.icon
+                          size={16}
+                          strokeWidth={isActive ? 2.1 : 1.85}
+                          aria-hidden="true"
                         />
-                      ) : null}
-                      {'badge' in item && item.badge ? (
-                        <span
-                          className={`num inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold ${
-                            isActive
-                              ? 'bg-white/20 text-on-primary'
-                              : 'bg-navy-line text-on-navy'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      ) : null}
-                    </>
-                  )}
-                </NavLink>
-              ))}
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {'live' in item && item.live ? (
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full nn-pulse-soft ${
+                              isActive ? 'bg-on-primary' : 'bg-success'
+                            }`}
+                            aria-label="Live"
+                          />
+                        ) : null}
+                        {'badge' in item && item.badge ? (
+                          <span
+                            className={`num inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold ${
+                              isActive
+                                ? 'bg-white/20 text-on-primary'
+                                : 'bg-navy-line text-on-navy'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </nav>
 
       {/* Interactive live agent status card */}
