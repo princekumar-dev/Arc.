@@ -32,7 +32,7 @@ const userSchema = new Schema(
     },
     appearance: {
       theme: { type: String, enum: ['light', 'dark'], default: 'light' },
-      accent: { type: String, enum: ['teal', 'cobalt', 'sage', 'indigo'], default: 'teal' },
+      accent: { type: String, enum: ['teal', 'cobalt', 'sage', 'indigo', 'dusk', 'dune'], default: 'teal' },
       density: { type: String, enum: ['comfortable', 'compact'], default: 'comfortable' },
       fluidMotion: { type: Boolean, default: true },
     },

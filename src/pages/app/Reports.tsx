@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { arcApi } from '../../lib/api'
 import { Bot, Target, Trophy, TriangleAlert } from 'lucide-react'
 import {
   Button,
@@ -9,7 +10,7 @@ import {
   Pill,
   StatBlock,
 } from '../../components/ui'
-import { analyticsSummary, demoNote, weeklyReport } from '../../lib/data'
+import { analyticsSummary, weeklyReport } from '../../lib/data'
 
 /* ── Period selector ───────────────────────────────────────── */
 
@@ -326,7 +327,31 @@ export default function Reports() {
 
   const [active, setActive] = useState<PeriodId>('week')
   const [exportNote, setExportNote] = useState(false)
+  const [liveReports, setLiveReports] = useState<
+    Array<{
+      _id: string
+      title: string
+      date: string
+      headline: string
+      tasksCompleted: number
+      tasksPlanned: number
+      accuracy: number
+      focusHours: number
+    }>
+  >([])
   const report = reports[active]
+
+  useEffect(() => {
+    arcApi.reports
+      .list()
+      .then((res) => {
+        const data = res as { reports?: typeof liveReports }
+        if (data?.reports) setLiveReports(data.reports)
+      })
+      .catch(() => {
+        // silent fallback
+      })
+  }, [])
 
   return (
     <div className="space-y-6">
@@ -336,7 +361,39 @@ export default function Reports() {
         action={<Pill tone="neutral">Updated 12:05 · Dec 28</Pill>}
       />
 
-      <p className="text-[12.5px] text-muted">{demoNote}</p>
+
+
+      {/* ── Auto-generated completion reports from live background runs ── */}
+      {liveReports.length > 0 ? (
+        <Card>
+          <CardHeader
+            title="Generated Completion Reports"
+            subtitle="Auto-created when background DAG objectives finish"
+            action={<Pill tone="success">{liveReports.length} saved</Pill>}
+          />
+          <ul className="divide-y divide-line border-t border-line">
+            {liveReports.map((r) => (
+              <li key={r._id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14.5px] font-semibold text-ink">{r.title}</p>
+                  <p className="mt-0.5 text-[13px] text-muted">{r.headline}</p>
+                  <p className="num mt-1 text-[11.5px] text-muted">
+                    {r.date} · {r.tasksCompleted}/{r.tasksPlanned} tasks · {r.focusHours}h · {r.accuracy}% accuracy
+                  </p>
+                </div>
+                <a
+                  href={arcApi.reports.downloadUrl(r._id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface-elevated px-3.5 text-[13px] font-semibold text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
+                >
+                  Download .md
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {/* ── Period selector ──────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Report period">
@@ -429,7 +486,7 @@ export default function Reports() {
       {/* ── Export footer ────────────────────────────────────── */}
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5">
-          <p className="max-w-[58ch] text-[13px] leading-relaxed text-muted">{demoNote}</p>
+    
           <div className="flex flex-wrap gap-2">
             {['PDF', 'CSV', 'Copy link'].map((format) => (
               <Button key={format} variant="ghost" size="sm">

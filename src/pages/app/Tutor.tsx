@@ -740,7 +740,7 @@ export default function Tutor() {
             </form>
 
             <p className="num mt-2 text-center text-[10.5px] text-muted">
-              Synthetic demo mode — replies run locally in your browser.
+  
             </p>
           </div>
         </div>

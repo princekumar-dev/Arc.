@@ -118,7 +118,7 @@ export function LineSeries({
         style={{ height }}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`Weekly progress. Latest ${last.you} percent${last.classAvg !== undefined ? `, class average ${last.classAvg} percent` : ''}.`}
+        aria-label={`Weekly execution. Latest ${last.you} percent${last.classAvg !== undefined ? `, target SLA ${last.classAvg} percent` : ''}.`}
       >
         <defs>
           <linearGradient id="nn-area" x1="0" y1="0" x2="0" y2="1">
@@ -235,7 +235,7 @@ export function LineSeries({
                 className="h-[2.5px] w-5 rounded-full [background-image:repeating-linear-gradient(90deg,var(--color-accent)_0_5px,transparent_5px_9px)]"
                 aria-hidden="true"
               />
-              Class average
+              Target SLA
             </span>
           ) : null}
         </div>

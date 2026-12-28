@@ -39,7 +39,7 @@ const STAGE_META: Record<Stage, StageConfig> = {
     activeCard: 1,
     objPct: 38,
     objTasks: '3 of 8 tasks queued',
-    execTitle: 'Waiting for plan…',
+    execTitle: 'Queued for run',
     execPct: 12,
     execBadge: 'QUEUED',
     ckptId: 'ckpt_9f30 ready',
@@ -84,7 +84,7 @@ const STAGE_META: Record<Stage, StageConfig> = {
     activeCard: 3,
     objPct: 88,
     objTasks: '7 of 8 tasks complete',
-    execTitle: 'Notes & Quiz Done',
+    execTitle: 'Sources Synthesized',
     execPct: 100,
     execBadge: 'DONE',
     ckptId: 'ckpt_a40c saved',
@@ -469,7 +469,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
         <path
           d="M-11 2 C-5.5 -5.5, 5.5 -5.5, 11 2"
           fill="none"
-          stroke={isError || isRejected ? '#F47575' : isApproved || stage === 'checkpoint' ? '#52C093' : stage === 'approval' ? '#E8A33D' : '#2CC3B9'}
+          stroke={isError || isRejected ? '#F47575' : isApproved || stage === 'checkpoint' ? '#52C093' : stage === 'approval' ? '#E8A33D' : 'var(--color-primary)'}
           strokeWidth="2.4"
           strokeLinecap="round"
           style={{ transition: 'stroke 380ms ease' }}
@@ -478,7 +478,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           cx="0"
           cy="-19"
           r="3.8"
-          fill={isError || isRejected ? '#F47575' : isApproved || stage === 'checkpoint' ? '#52C093' : stage === 'approval' ? '#E8A33D' : '#2CC3B9'}
+          fill={isError || isRejected ? '#F47575' : isApproved || stage === 'checkpoint' ? '#52C093' : stage === 'approval' ? '#E8A33D' : 'var(--color-primary)'}
           className="nn-pulse-soft"
           style={{ transformBox: 'fill-box', transformOrigin: 'center', transition: 'fill 380ms ease' }}
         />
@@ -515,13 +515,13 @@ export function HeroArt({ className = '' }: { className?: string }) {
           cx="198"
           cy="54"
           r="4.5"
-          fill={meta.activeCard === 1 ? '#0D7377' : '#FFFFFF'}
-          stroke={isAllLit ? '#1F6F52' : '#0D7377'}
+          fill={meta.activeCard === 1 ? 'var(--color-primary)' : 'var(--color-surface-elevated)'}
+          stroke={isAllLit ? '#1F6F52' : 'var(--color-primary)'}
           strokeWidth="2"
         />
 
         <circle cx="26" cy="28" r="11" fill="#E3F2F1" />
-        <circle cx="26" cy="28" r="4" fill="#0D7377" />
+        <circle cx="26" cy="28" r="4" fill="var(--color-primary)" />
 
         <text
           x="46"
@@ -542,7 +542,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           fill="#101B1E"
           fontFamily="Inter Variable, Inter, system-ui, sans-serif"
         >
-          DSA Exam in 7 days
+          Weekly Report · 7d
         </text>
 
         <rect x="16" y="61" width="172" height="6" rx="3" fill="#E4EAE8" />
@@ -552,7 +552,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           width={(172 * meta.objPct) / 100}
           height="6"
           rx="3"
-          fill={isApproved ? '#1F6F52' : '#0D7377'}
+          fill={isApproved ? '#1F6F52' : 'var(--color-primary)'}
           style={{ transition: 'width 650ms cubic-bezier(0.22,1,0.36,1), fill 380ms ease' }}
         />
         <text
@@ -570,7 +570,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           textAnchor="end"
           fontSize="9.5"
           fontWeight="600"
-          fill={isApproved ? '#1F6F52' : '#0D7377'}
+          fill={isApproved ? '#1F6F52' : 'var(--color-primary)'}
           fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
         >
           {meta.objPct}%

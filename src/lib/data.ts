@@ -424,18 +424,18 @@ export const tutorSuggestions = [
 /* ── Notifications ────────────────────────────────────────── */
 
 export const notifications = [
-  { id: 'n1', text: 'Summary notes are 78% complete', time: 'now', unread: true },
-  { id: 'n2', text: 'Approval needed: submit DSA report', time: '2m', unread: true },
-  { id: 'n3', text: 'Daily goal reached — 90 minutes', time: '1h', unread: false },
+  { id: 'n1', text: 'Weekly report pipeline is 78% complete', time: 'now', unread: true },
+  { id: 'n2', text: 'Approval needed: publish completion report', time: '2m', unread: true },
+  { id: 'n3', text: 'Checkpoint saved — 0 failures detected', time: '1h', unread: false },
 ]
 
 /* ── Landing stats (copy supplied by the reference brief) ─── */
 
 export const landingStats = [
-  { value: '10K+', label: 'Students' },
-  { value: '4.9/5', label: 'Rating' },
-  { value: 'AI Powered', label: 'Smart Agent' },
-  { value: 'Expert', label: 'Agents' },
+  { value: 'DAG', label: 'Validated Plans' },
+  { value: 'Auto', label: 'Checkpoint Recovery' },
+  { value: 'SLA', label: 'Deadline Tracking' },
+  { value: 'HITL', label: 'Approval Gates' },
 ]
 
 /* ── Shared demo labels ───────────────────────────────────── */

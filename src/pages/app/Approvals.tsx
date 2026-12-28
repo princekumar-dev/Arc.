@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { arcApi } from '../../lib/api'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -19,7 +20,7 @@ import {
   StatBlock,
   StatusBadge,
 } from '../../components/ui'
-import { agentTasks, approvalHistory, approvals, decisions, demoNote } from '../../lib/data'
+import { agentTasks } from '../../lib/data'
 
 /* ── Types ─────────────────────────────────────────────────── */
 
@@ -50,89 +51,21 @@ const riskTone: Record<PendingDecision['risk'], 'warning' | 'blue' | 'neutral'> 
   reversible: 'neutral',
 }
 
-/* ── What the agent is asking for ──────────────────────────── */
 
-const pendingDecisions: PendingDecision[] = [
-  {
-    id: approvals[0].id,
-    agent: 'Assignment agent',
-    time: approvals[0].requestedLabel,
-    title: `Submit ${approvals[0].detail}`,
-    rationale: approvals[0].context,
-    impact: 'Affects 1 submission',
-    preview: 'Sends the finished report to the course portal under your name.',
-    risk: approvals[0].risk,
-  },
-  {
-    id: approvals[1].id,
-    agent: 'Report agent',
-    time: approvals[1].requestedLabel,
-    title: `${approvals[1].action}: ${approvals[1].detail}`,
-    rationale: approvals[1].context,
-    impact: 'Affects 1 email',
-    preview: 'Hours, scores and plan changes as a one-page digest.',
-    risk: approvals[1].risk,
-  },
-  ...decisions
-    .filter((d) => d.state === 'pending')
-    .map((d) => ({
-      id: d.id,
-      agent: d.agent,
-      time: `Requested ${d.time}`,
-      title: d.decision,
-      rationale:
-        'The questions are generated and calibrated; publishing makes the quiz visible in your plan for Friday.',
-      impact: 'Affects 1 assessment · 12 questions',
-      preview: 'Adds “DBMS Unit 3 — Normalization” to the quiz queue.',
-      risk: 'reversible' as const,
-    })),
-  {
-    id: 'dec_reorder',
-    agent: agentTasks[0].agent,
-    time: 'Requested 41m ago',
-    title: "Reorder this week's study plan",
-    rationale:
-      'The exam date is confirmed for Dec 30, so revision now runs before any new material this week.',
-    impact: 'Affects 3 sessions',
-    preview: 'Practice moves to Wed; the revision block moves to Fri 18:00.',
-    risk: 'sensitive' as const,
-  },
-]
 
 /* ── Already decided ───────────────────────────────────────── */
 
-const stateLabel: Record<string, string> = {
-  auto: 'Auto-applied',
-  approved: 'Approved',
-  rejected: 'Rejected',
+
+
+interface RecentDecisionRow {
+  id: string
+  time: string
+  agent: string
+  decision: string
+  outcome: string
 }
 
-const historyAgent: Record<string, string> = {
-  h1: 'Planning agent',
-  h2: 'Document agent',
-}
-
-const decisionRow = (d: (typeof decisions)[number]) => ({
-  id: d.id,
-  time: d.time === 'Yesterday' ? 'Dec 27 · 15:10' : `Dec 28 · ${d.time}`,
-  agent: d.agent,
-  decision: d.decision,
-  outcome: stateLabel[d.state] ?? 'Approved',
-})
-
-const recentDecisions = [
-  ...decisions
-    .filter((d) => d.state !== 'pending' && d.time !== 'Yesterday')
-    .map(decisionRow),
-  ...approvalHistory.slice(0, 1).map((h) => ({
-    id: h.id,
-    time: h.when,
-    agent: historyAgent[h.id] ?? 'Planning agent',
-    decision: h.action,
-    outcome: h.decision,
-  })),
-  ...decisions.filter((d) => d.time === 'Yesterday').map(decisionRow),
-]
+const recentDecisions: RecentDecisionRow[] = []
 
 const outcomeTone: Record<string, 'success' | 'danger' | 'blue'> = {
   Approved: 'success',
@@ -270,9 +203,66 @@ export default function Approvals() {
 
   const [agentsPaused, setAgentsPaused] = useState(false)
   const [decided, setDecided] = useState<Record<string, Outcome | null>>({})
+  const [liveApprovals, setLiveApprovals] = useState<PendingDecision[]>([])
+  const [liveIds, setLiveIds] = useState<Set<string>>(new Set())
 
-  const pendingCount = pendingDecisions.filter((d) => decided[d.id] == null).length
-  const approvedToday = 6 + Object.values(decided).filter((v) => v === 'approved').length
+  useEffect(() => {
+    const loadApprovals = () => {
+      arcApi.approvals
+        .get()
+        .then((res) => {
+          const data = res as {
+            approvals?: Array<{
+              _id: string
+              agent: string
+              title: string
+              rationale: string
+              impact: string
+              preview: string
+              risk: string
+              requestedLabel: string
+              status: string
+            }>
+          }
+          if (data?.approvals) {
+            const ids = new Set<string>()
+            const mapped = data.approvals.map((a) => {
+              ids.add(a._id)
+              return {
+                id: a._id,
+                agent: a.agent,
+                title: a.title,
+                rationale: a.rationale,
+                impact: a.impact,
+                preview: a.preview,
+                risk: a.risk as PendingDecision['risk'],
+                time: a.requestedLabel || 'Just now',
+                kind: 'approval' as const,
+              }
+            })
+            setLiveIds(ids)
+            setLiveApprovals(mapped)
+            const initialDecided: Record<string, Outcome | null> = {}
+            for (const a of data.approvals) {
+              if (a.status === 'approved' || a.status === 'dismissed') {
+                initialDecided[a._id] = a.status
+              }
+            }
+            setDecided((prev) => ({ ...initialDecided, ...prev }))
+          }
+        })
+        .catch(() => {
+          // keep fallback silently if offline
+        })
+    }
+    loadApprovals()
+    const id = window.setInterval(loadApprovals, 6000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const shownDecisions = liveApprovals
+  const pendingCount = shownDecisions.filter((d) => decided[d.id] == null).length
+  const approvedToday = Object.values(decided).filter((v) => v === 'approved').length
 
   const agentCounts = {
     running: agentTasks.filter((a) => a.state === 'running').length,
@@ -296,7 +286,7 @@ export default function Approvals() {
         }
       />
 
-      <p className="text-[12.5px] text-muted">{demoNote}</p>
+
 
       {/* ── Headline numbers (4 balanced cards, zero label wrapping) ── */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -404,17 +394,33 @@ export default function Approvals() {
       <Card>
         <CardHeader
           title="Pending decisions"
-          subtitle={`${pendingCount} of ${pendingDecisions.length} waiting on you`}
+          subtitle={`${pendingCount} of ${shownDecisions.length} waiting on you`}
           action={<Pill tone={pendingCount > 0 ? 'blue' : 'success'}>{pendingCount} open</Pill>}
         />
         <div className="divide-y divide-line border-t border-line">
-          {pendingDecisions.map((d) => (
-            <DecisionCard
-              key={d.id}
-              d={d}
-              onOutcome={(id, next) => setDecided((prev) => ({ ...prev, [id]: next }))}
-            />
-          ))}
+          {shownDecisions.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-[14.5px] font-medium text-ink">No approval gates pending</p>
+              <p className="mt-1 text-[13px] text-muted">
+                When a background task reaches a sensitive or external action, it pauses here for your approval.
+              </p>
+            </div>
+          ) : (
+            shownDecisions.map((d) => (
+              <DecisionCard
+                key={d.id}
+                d={d}
+                onOutcome={(id, next) => {
+                  setDecided((prev) => ({ ...prev, [id]: next }))
+                  if (liveIds.has(id) && next) {
+                    void arcApi.approvals.decide(id, next).catch(() => {
+                      // ignore transient error
+                    })
+                  }
+                }}
+              />
+            ))
+          )}
         </div>
       </Card>
 

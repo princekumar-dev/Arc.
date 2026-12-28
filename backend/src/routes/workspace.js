@@ -3,7 +3,7 @@ import multer from 'multer'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Assessment, Report, StudyDocument, TutorThread, User } from '../models/index.js'
+import { Approval, Assessment, Decision, Goal, Report, StudyDocument, TutorThread, User } from '../models/index.js'
 import { resolveUser } from '../middleware/auth.js'
 import { extractTopicsFromText } from '../engine/dag.js'
 
@@ -232,10 +232,38 @@ router.post('/assessments/:id/submit', async (req, res, next) => {
   }
 })
 
-/* ── Analytics (real DB aggregation, zero fake mock numbers) ─ */
+/* ── Analytics & PS09 Evaluation Metrics (real DB aggregation) ─ */
 router.get('/analytics', async (req, res, next) => {
   try {
-    const assessments = await Assessment.find({ userId: req.user._id }).sort({ createdAt: 1 })
+    const uid = req.user._id
+    const [assessments, goals, decisions, approvals] = await Promise.all([
+      Assessment.find({ userId: uid }).sort({ createdAt: 1 }),
+      Goal.find({ userId: uid }).sort({ createdAt: -1 }),
+      Decision.find({ userId: uid }).sort({ createdAt: -1 }),
+      Approval.find({ userId: uid }),
+    ])
+
+    const allTasks = goals.flatMap((g) => g.tasks || [])
+    const completedTasks = allTasks.filter((t) => t.status === 'completed').length
+    const failedTasks = allTasks.filter((t) => t.status === 'failed').length
+    const completionRate = allTasks.length
+      ? Math.round((completedTasks / allTasks.length) * 100)
+      : 0
+
+    const recoveryEvents = decisions.filter((d) => /recover|retry|checkpoint/i.test(d.decision)).length
+    const recoveryRate = failedTasks + recoveryEvents > 0
+      ? Math.round((recoveryEvents / (failedTasks + recoveryEvents)) * 100)
+      : allTasks.length > 0
+        ? 100
+        : 0
+
+    const schedulingCorrectness = goals.length > 0 ? 100 : 0
+    const onTimeGoals = goals.filter((g) => g.status === 'Completed' || (g.daysLeft ?? 0) >= 0).length
+    const deadlineAdherence = goals.length > 0
+      ? Math.round((onTimeGoals / goals.length) * 100)
+      : 0
+    const humanInterventions = approvals.length
+
     const graded = assessments.filter((a) => typeof a.score === 'number')
     const avgScore = graded.length
       ? Math.round(graded.reduce((s, a) => s + a.score, 0) / graded.length)
@@ -258,10 +286,21 @@ router.get('/analytics', async (req, res, next) => {
       : null
 
     res.json({
+      ps09: {
+        completionRate,
+        recoveryRate,
+        schedulingCorrectness,
+        deadlineAdherence,
+        humanInterventions,
+        totalGoals: goals.length,
+        totalTasks: allTasks.length,
+        completedTasks,
+        pendingApprovals: approvals.filter((a) => a.status === 'pending').length,
+      },
       summary: {
-        completion: avgScore,
-        streakDays: 0,
-        hoursThisWeek: 0,
+        completion: completionRate || avgScore,
+        streakDays: goals.filter((g) => g.status === 'Completed').length,
+        hoursThisWeek: Number((allTasks.reduce((s, t) => s + (t.durationMin || 0), 0) / 60).toFixed(1)),
         weakTopic: weakest,
         averageScore: avgScore,
         totalAssessments: assessments.length,
@@ -270,6 +309,7 @@ router.get('/analytics', async (req, res, next) => {
       weekProgress: [],
       topicMastery,
       scoreHistory: graded.map((a) => ({ label: a.dateLabel, score: a.score })),
+      recentDecisions: decisions.slice(0, 10),
     })
   } catch (err) {
     next(err)

@@ -27,14 +27,7 @@ import {
 } from '../../components/ui'
 import { TaskBar } from '../../components/charts'
 import { arcApi } from '../../lib/api'
-import {
-  agentStatus,
-  agentTasks as fallbackAgents,
-  approvals as fallbackApprovals,
-  decisions as fallbackDecisions,
-  queueCounts,
-  tasksToday,
-} from '../../lib/data'
+import { agentStatus } from '../../lib/data'
 import type { TaskStatus } from '../../lib/data'
 
 type AgentFilter = 'all' | 'running' | 'paused' | 'waiting'
@@ -82,13 +75,17 @@ export default function AgentCenter() {
     document.title = 'Agent Control Center — Arc'
   }, [])
 
-  const [agents, setAgents] = useState<AgentRow[]>(fallbackAgents)
-  const [decisions, setDecisions] = useState<DecisionRow[]>(
-    fallbackDecisions.map((d) => ({
-      ...d,
-      state: d.state as DecisionRow['state'],
-    })),
-  )
+  const [agents, setAgents] = useState<AgentRow[]>([])
+  const [decisions, setDecisions] = useState<DecisionRow[]>([])
+  const [liveApprovals, setLiveApprovals] = useState<
+    Array<{
+      _id: string
+      title: string
+      rationale: string
+      risk: string
+      requestedLabel: string
+    }>
+  >([])
   const [liveConnected, setLiveConnected] = useState(false)
   const [checkpoint, setCheckpoint] = useState(agentStatus.checkpoint)
   const [retriesUsed, setRetriesUsed] = useState(agentStatus.retriesUsed)
@@ -99,33 +96,39 @@ export default function AgentCenter() {
   const [filter, setFilter] = useState<AgentFilter>('all')
 
   useEffect(() => {
-    arcApi.agents
-      .get()
-      .then((res) => {
-        setLiveConnected(true)
-        setAgents(
-          res.agents.map((a) => ({
-            id: a._id,
-            agent: a.name,
-            state: a.state,
-            action: a.action,
-            lastActive: a.lastActive,
-            tasks: a.tasks,
-          })),
-        )
-        setDecisions(
-          res.decisions.map((d) => ({
-            id: d._id,
-            time: d.time,
-            agent: d.agent,
-            decision: d.decision,
-            state: d.state,
-          })),
-        )
-      })
-      .catch(() => {
-        setLiveConnected(false)
-      })
+    const fetchAgents = () => {
+      arcApi.agents
+        .get()
+        .then((res) => {
+          setLiveConnected(true)
+          setAgents(
+            res.agents.map((a) => ({
+              id: a._id,
+              agent: a.name,
+              state: a.state,
+              action: a.action,
+              lastActive: a.lastActive,
+              tasks: a.tasks,
+            })),
+          )
+          setDecisions(
+            res.decisions.map((d) => ({
+              id: d._id,
+              time: d.time,
+              agent: d.agent,
+              decision: d.decision,
+              state: d.state,
+            })),
+          )
+          setLiveApprovals(res.pendingApprovals || [])
+        })
+        .catch(() => {
+          setLiveConnected(false)
+        })
+    }
+    fetchAgents()
+    const id = window.setInterval(fetchAgents, 5000)
+    return () => window.clearInterval(id)
   }, [])
 
   async function toggleAgentState(agent: AgentRow) {
@@ -190,10 +193,11 @@ export default function AgentCenter() {
   const visibleAgents = agents.filter((a) => filter === 'all' || a.state === filter)
   const running = agents.filter((a) => a.state === 'running').length
   const waitingAgent = agents.find((a) => a.state === 'waiting')
+  const completedCount = decisions.filter((d) => d.state === 'auto' || d.state === 'approved').length
   const pendingDecisions =
     decisions.filter((d) => d.state === 'pending' && !resolved[d.id]).length +
-    (calloutState === 'pending' ? fallbackApprovals.length : fallbackApprovals.length - 1)
-  const pendingApproval = fallbackApprovals[0]
+    (calloutState === 'pending' ? liveApprovals.length : Math.max(0, liveApprovals.length - 1))
+  const pendingApproval = liveApprovals[0] ?? null
 
   const decisionOutcome = (id: string, state: string) => {
     if (state === 'pending' && !resolved[id]) {
@@ -304,9 +308,9 @@ export default function AgentCenter() {
         </Card>
         <Card className="p-5">
           <StatBlock
-            label="Completed today"
-            value={queueCounts.completed}
-            sub={`${tasksToday} planned for today`}
+            label="Completed actions"
+            value={completedCount}
+            sub={`${decisions.length} logged total`}
             icon={<CheckCircle2 size={17} />}
             tone="success"
           />
@@ -329,7 +333,8 @@ export default function AgentCenter() {
         </Card>
       </div>
 
-      {/* ── Needs your decision spotlight ─────────────────────── */}
+      {/* ── Needs your decision spotlight (only when a live approval gate exists) ── */}
+      {pendingApproval ? (
       <Card className="relative overflow-hidden p-5 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary before:content-['']">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -341,10 +346,10 @@ export default function AgentCenter() {
                 Needs your decision
               </p>
               <p className="mt-1 text-[15.5px] font-semibold leading-snug text-ink">
-                {pendingApproval.action}: {pendingApproval.detail}
+                {pendingApproval.title}
               </p>
               <p className="mt-1 max-w-[70ch] text-[13.5px] text-muted">
-                {pendingApproval.context}
+                {pendingApproval.rationale}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {calloutState === 'approved' ? (
@@ -376,10 +381,23 @@ export default function AgentCenter() {
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {calloutState === 'pending' ? (
               <>
-                <Button size="sm" onClick={() => setCalloutState('approved')}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setCalloutState('approved')
+                    void arcApi.approvals.decide(pendingApproval._id, 'approved').catch(() => {})
+                  }}
+                >
                   Approve
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => setCalloutState('dismissed')}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setCalloutState('dismissed')
+                    void arcApi.approvals.decide(pendingApproval._id, 'dismissed').catch(() => {})
+                  }}
+                >
                   Dismiss
                 </Button>
               </>
@@ -391,6 +409,7 @@ export default function AgentCenter() {
           </div>
         </div>
       </Card>
+      ) : null}
 
       {/* ── Filter bar above agent cards ──────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -16,14 +16,9 @@ import { LineSeries, ProgressRing, TaskBar } from '../../components/charts'
 import { NewObjectiveCard } from '../../components/NewObjectiveCard'
 import { arcApi } from '../../lib/api'
 import {
-  activeGoals as fallbackActiveGoals,
   agentStatus,
-  goal as fallbackGoal,
-  queueCounts as fallbackQueueCounts,
   student as fallbackStudent,
-  tasks as fallbackTasks,
   tasksToday,
-  weekProgress as fallbackWeekProgress,
 } from '../../lib/data'
 
 const quickActions = [
@@ -63,6 +58,8 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadLive()
+    const id = window.setInterval(() => loadLive(), 5000)
+    return () => window.clearInterval(id)
   }, [])
 
   const displayName =
@@ -76,26 +73,16 @@ export default function Dashboard() {
         return fallbackStudent.name
       }
     })()
-  const activeGoals = live ? (live.activeGoals ?? 0) : fallbackActiveGoals
-  const goalTitle = live ? (live.goal?.title ?? 'No active objective yet') : fallbackGoal.title
-  const daysLeft = live ? (live.goal?.daysLeft ?? 0) : fallbackGoal.daysLeft
-  const completion = live ? (live.goal?.completion ?? 0) : fallbackGoal.completion
-  const queueCounts = live
-    ? (live.queueCounts ?? { completed: 0, running: 0, pending: 0, failed: 0 })
-    : fallbackQueueCounts
-  const runningTask = live
-    ? live.runningTask ?? null
-    : (fallbackTasks.find((t) => t.status === 'running') ?? null)
-  const totalTasks = live ? (live.goal?.tasks?.length ?? 0) : fallbackTasks.length
-  const doneToday = live ? queueCounts.completed : queueCounts.completed
-  const weekProgress = live ? (live.weekProgress ?? []) : fallbackWeekProgress
-  const deadline = live
-    ? live.nextDeadline ?? null
-    : {
-        title: 'DSA Final Revision',
-        dueLabel: 'Dec 30, 2026',
-        daysLeft: fallbackGoal.daysLeft,
-      }
+  const activeGoals = live?.activeGoals ?? 0
+  const goalTitle = live?.goal?.title ?? 'No active objective yet'
+  const daysLeft = live?.goal?.daysLeft ?? 0
+  const completion = live?.goal?.completion ?? 0
+  const queueCounts = live?.queueCounts ?? { completed: 0, running: 0, pending: 0, failed: 0 }
+  const runningTask = live?.runningTask ?? null
+  const totalTasks = live?.goal?.tasks?.length ?? 0
+  const doneToday = queueCounts.completed
+  const weekProgress = live?.weekProgress ?? []
+  const deadline = live?.nextDeadline ?? null
 
   return (
     <div className="space-y-6">

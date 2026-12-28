@@ -20,16 +20,16 @@ const EXAMPLE_OBJECTIVES = [
     priority: 'high',
   },
   {
-    label: '7-Day DSA Exam Prep',
+    label: 'Incident Root-Cause Pipeline',
     title:
-      'Prepare me for my Data Structures exam in 7 days focusing on linked lists and trees using uploaded notes.',
+      'Monitor error logs every 6 hours, isolate recurring failures, draft a mitigation checklist, and pause for approval before notifying the team.',
     schedule: 'daily',
     priority: 'high',
   },
   {
     label: 'Delayed Checkpoint Workflow',
     title:
-      'Summarize chapter 3 tomorrow at 6 PM, run a practice quiz, and only generate the completion report once mastery exceeds 75%.',
+      'Run the weekly data sync tomorrow at 6 PM, verify output integrity, and only publish the completion report once checks pass above 95%.',
     schedule: 'delayed',
     priority: 'medium',
   },

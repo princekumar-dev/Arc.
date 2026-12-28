@@ -244,7 +244,7 @@ export default function Landing() {
             <div className="nn-enter">
               <Eyebrow>
                 <span className="h-1.5 w-1.5 rounded-full bg-primary nn-pulse-soft" aria-hidden="true" />
-                Plan · Execute · Adapt
+                PS09 · Plan · Execute · Recover
               </Eyebrow>
 
               <h1 className="display mt-6 text-[clamp(2.35rem,5.2vw,4.6rem)] leading-[1.08] text-ink">
@@ -468,6 +468,42 @@ export default function Landing() {
                 </li>
               ))}
             </ol>
+
+            {/* ── PS09 Example & Evaluation Criteria ─────────── */}
+            <div className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+              <div className="nn-glass-card rounded-card p-6">
+                <p className="num text-[11px] uppercase tracking-[0.1em] text-primary">
+                  Example Objective · PS09
+                </p>
+                <h3 className="font-editorial mt-2 text-[22px] font-normal text-ink">
+                  “Prepare a weekly research summary.”
+                </h3>
+                <p className="mt-2.5 text-[14px] leading-relaxed text-muted">
+                  Arc decomposes the objective automatically — collecting new papers, evaluating relevance,
+                  synthesizing findings, pausing for approval before external send, and generating a completion report.
+                </p>
+              </div>
+
+              <div className="nn-glass-card rounded-card p-6">
+                <p className="num text-[11px] uppercase tracking-[0.1em] text-primary">
+                  Evaluation Metrics Tracked
+                </p>
+                <ul className="mt-3 grid gap-2 text-[13.5px] text-ink sm:grid-cols-2">
+                  {[
+                    'Autonomous completion rate',
+                    'Recovery from interruptions',
+                    'Scheduling correctness',
+                    'Deadline adherence',
+                    'Human interventions',
+                  ].map((item) => (
+                    <li key={item} className="flex items-center gap-2">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -633,7 +669,7 @@ export default function Landing() {
               © 2026 <span className="font-medium text-ink">Arc</span> · Learn Smarter. Achieve More.
             </p>
             <span className="num inline-flex w-fit items-center rounded-full border border-line bg-surface px-3 py-1 text-[11px] text-muted">
-              Arc. · Autonomous AI Learning Agent
+              Arc. · Autonomous Background Task Agent
             </span>
           </div>
         </div>

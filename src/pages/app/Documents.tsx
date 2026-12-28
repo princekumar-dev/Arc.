@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowRight,
   Calendar,
   CheckCircle2,
   ClipboardList,
@@ -8,6 +7,7 @@ import {
   FolderOpen,
   Presentation,
   Search,
+  Trash2,
   Upload,
   Video,
 } from 'lucide-react'
@@ -23,65 +23,55 @@ import {
   StatusBadge,
 } from '../../components/ui'
 import { ProgressBar } from '../../components/charts'
-import { demoNote, documents, type DocFile } from '../../lib/data'
+import { useToast } from '../../components/Toast'
+import { arcApi } from '../../lib/api'
 
-/**
- * Document Library — every note, slide deck, and past paper the agent has read.
- * Source of truth is `documents` in lib/data; read state and page counts are
- * local demo enrichment layered on top of that shared dataset.
- */
+type CategoryKey = 'all' | 'notes' | 'slides' | 'papers' | 'videos'
 
-type DocType = 'Notes' | 'Slides' | 'Past papers' | 'Videos'
-type Filter = 'All' | DocType
-type ReadState = 'read' | 'reading' | 'unread'
+interface LiveDoc {
+  _id: string
+  name: string
+  kind: 'pdf' | 'docx' | 'txt'
+  category: 'notes' | 'slides' | 'papers' | 'videos'
+  size: string
+  state: 'ready' | 'processing' | 'failed'
+  topics: string[]
+  addedLabel: string
+}
 
-const filters: Filter[] = ['All', 'Notes', 'Slides', 'Past papers', 'Videos']
+const filters: { id: CategoryKey; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'notes', label: 'Notes' },
+  { id: 'slides', label: 'Slides' },
+  { id: 'papers', label: 'Papers' },
+  { id: 'videos', label: 'Videos' },
+]
 
-const typeByCategory: Record<NonNullable<DocFile['category']>, DocType> = {
+const typeLabel: Record<LiveDoc['category'], string> = {
   notes: 'Notes',
   slides: 'Slides',
-  papers: 'Past papers',
+  papers: 'Papers',
   videos: 'Videos',
 }
 
-const typeIcon: Record<DocType, typeof FileText> = {
-  Notes: FileText,
-  Slides: Presentation,
-  'Past papers': ClipboardList,
-  Videos: Video,
+const typeIcon: Record<LiveDoc['category'], typeof FileText> = {
+  notes: FileText,
+  slides: Presentation,
+  papers: ClipboardList,
+  videos: Video,
 }
 
-const typeTone: Record<DocType, 'blue' | 'accent' | 'success' | 'neutral'> = {
-  Notes: 'blue',
-  Slides: 'accent',
-  'Past papers': 'success',
-  Videos: 'neutral',
+const typeTone: Record<LiveDoc['category'], 'blue' | 'accent' | 'success' | 'neutral'> = {
+  notes: 'blue',
+  slides: 'accent',
+  papers: 'success',
+  videos: 'neutral',
 }
 
-interface DocEnrichment {
-  subject: string
-  pages?: number
-  duration?: string
-  /** Days since upload — drives the "added this week" stat. */
-  addedDaysAgo: number
-  read: ReadState
-}
-
-const enrichment: Record<string, DocEnrichment> = {
-  d1: { subject: 'DSA', pages: 48, addedDaysAgo: 7, read: 'read' },
-  d2: { subject: 'ML', pages: 62, addedDaysAgo: 5, read: 'read' },
-  d3: { subject: 'DBMS', pages: 31, addedDaysAgo: 0, read: 'unread' },
-  d4: { subject: 'DSA', pages: 24, addedDaysAgo: 1, read: 'reading' },
-  d5: { subject: 'DSA', pages: 18, addedDaysAgo: 4, read: 'read' },
-  d6: { subject: 'DSA', pages: 6, addedDaysAgo: 2, read: 'unread' },
-}
-
-const fallbackEnrichment: DocEnrichment = { subject: 'General', addedDaysAgo: 0, read: 'unread' }
-
-const readStatus: Record<ReadState, 'completed' | 'running' | 'pending'> = {
-  read: 'completed',
-  reading: 'running',
-  unread: 'pending',
+const statusMap: Record<LiveDoc['state'], 'completed' | 'running' | 'failed'> = {
+  ready: 'completed',
+  processing: 'running',
+  failed: 'failed',
 }
 
 export default function Documents() {
@@ -89,30 +79,80 @@ export default function Documents() {
     document.title = 'Sources & Context — Arc'
   }, [])
 
-  const [filter, setFilter] = useState<Filter>('All')
+  const toast = useToast()
+  const fileRef = useRef<HTMLInputElement | null>(null)
+  const [docs, setDocs] = useState<LiveDoc[]>([])
+  const [loading, setLoading] = useState(true)
+  const [uploading, setUploading] = useState(false)
+  const [filter, setFilter] = useState<CategoryKey>('all')
   const [query, setQuery] = useState('')
-  const [notice, setNotice] = useState<string | null>(null)
 
-  const metaFor = (doc: DocFile): DocEnrichment => enrichment[doc.id] ?? fallbackEnrichment
+  function loadDocs(cat: CategoryKey = filter, q: string = query) {
+    setLoading(true)
+    arcApi.documents
+      .list(cat, q.trim() || undefined)
+      .then((res) => {
+        const data = res as { documents?: LiveDoc[] }
+        setDocs(Array.isArray(data?.documents) ? data.documents : [])
+      })
+      .catch(() => {
+        setDocs([])
+      })
+      .finally(() => setLoading(false))
+  }
 
-  const docType = (doc: DocFile): DocType =>
-    doc.category ? typeByCategory[doc.category] : 'Notes'
+  useEffect(() => {
+    loadDocs(filter, query)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter])
 
-  const visible = documents.filter((doc) => {
-    const matchesFilter = filter === 'All' || docType(doc) === filter
+  async function handleUpload(file: File | null) {
+    if (!file) return
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('category', filter === 'all' ? 'notes' : filter)
+    setUploading(true)
+    try {
+      await arcApi.documents.upload(fd)
+      toast.success({ title: 'Source uploaded', message: `${file.name} indexed for background agents.` })
+      loadDocs(filter, query)
+    } catch (err) {
+      toast.error({
+        title: 'Upload failed',
+        message: err instanceof Error ? err.message : 'Could not upload file.',
+      })
+    } finally {
+      setUploading(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  async function handleDelete(doc: LiveDoc) {
+    try {
+      await arcApi.documents.remove(doc._id)
+      setDocs((prev) => prev.filter((d) => d._id !== doc._id))
+      toast.info({ title: 'Source removed', message: doc.name })
+    } catch (err) {
+      toast.error({
+        title: 'Delete failed',
+        message: err instanceof Error ? err.message : 'Could not remove source.',
+      })
+    }
+  }
+
+  const visible = docs.filter((doc) => {
     const q = query.trim().toLowerCase()
-    const matchesQuery =
-      !q ||
+    if (!q) return true
+    return (
       doc.name.toLowerCase().includes(q) ||
       doc.topics.some((t) => t.toLowerCase().includes(q)) ||
-      metaFor(doc).subject.toLowerCase().includes(q)
-    return matchesFilter && matchesQuery
+      typeLabel[doc.category].toLowerCase().includes(q)
+    )
   })
 
-  const readCount = documents.filter((doc) => metaFor(doc).read === 'read').length
-  const addedThisWeek = documents.filter((doc) => metaFor(doc).addedDaysAgo <= 6).length
-  const totalPages = documents.reduce((n, doc) => n + (metaFor(doc).pages ?? 0), 0)
-  const readThrough = Math.round((readCount / documents.length) * 100)
+  const readyCount = docs.filter((d) => d.state === 'ready').length
+  const processingCount = docs.filter((d) => d.state === 'processing').length
+  const readThrough = docs.length ? Math.round((readyCount / docs.length) * 100) : 0
 
   return (
     <div className="space-y-6">
@@ -121,66 +161,62 @@ export default function Documents() {
         title="Sources & Context"
         description="Papers, files, inputs, and artifacts your background agent reads and cites — organized and searchable."
         action={
-          <Button
-            onClick={() => setNotice('Upload is simulated in this demo build — no file leaves your browser.')}
-          >
-            <Upload size={15} aria-hidden="true" />
-            Upload document
-          </Button>
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".pdf,.doc,.docx,.txt,.md,.csv"
+              className="hidden"
+              onChange={(e) => void handleUpload(e.target.files?.[0] ?? null)}
+            />
+            <Button onClick={() => fileRef.current?.click()} disabled={uploading}>
+              <Upload size={15} aria-hidden="true" />
+              {uploading ? 'Uploading…' : 'Upload source'}
+            </Button>
+          </>
         }
       />
 
-      <p className="num text-[11.5px] text-muted">{demoNote}</p>
-
-      {notice ? (
-        <p
-          role="status"
-          className="rounded-control border border-primary/20 bg-primary-soft px-4 py-3 text-[13.5px] font-medium text-primary"
-        >
-          {notice}
-        </p>
-      ) : null}
-
-      {/* ── Storage stats + read-through ─────────────────────── */}
+      {/* ── Live storage stats + indexing progress ───────────── */}
       <Card className="p-5">
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <StatBlock
-            label="Documents"
-            value={documents.length}
-            sub="indexed in your library"
+            label="Sources"
+            value={docs.length}
+            sub="indexed in MongoDB"
             icon={<FolderOpen size={16} />}
             tone="blue"
           />
           <StatBlock
-            label="Read"
-            value={readCount}
-            sub={`${documents.length - readCount} reading or unread`}
+            label="Ready"
+            value={readyCount}
+            sub={`${processingCount} processing`}
             icon={<CheckCircle2 size={16} />}
             tone="success"
           />
           <StatBlock
-            label="Added this week"
-            value={addedThisWeek}
-            sub="in the last 7 days"
+            label="Topics extracted"
+            value={docs.reduce((n, d) => n + d.topics.length, 0)}
+            sub="across uploaded sources"
             icon={<Calendar size={16} />}
           />
           <StatBlock
-            label="Total pages"
-            value={totalPages}
-            sub="across notes, slides, and papers"
+            label="Categories"
+            value={new Set(docs.map((d) => d.category)).size}
+            sub="notes, slides, papers, videos"
             icon={<FileText size={16} />}
           />
         </div>
 
         <div className="mt-6 border-t border-line pt-4">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[13.5px] font-medium text-muted">Library read-through</p>
+            <p className="text-[13.5px] font-medium text-muted">Context indexing progress</p>
             <p className="num text-[13.5px] text-ink">{readThrough}%</p>
           </div>
           <div className="mt-2.5">
             <ProgressBar
               value={readThrough}
-              aria-label={`Library read-through: ${readCount} of ${documents.length} documents read`}
+              aria-label={`Context indexing progress: ${readyCount} of ${docs.length} sources ready`}
             />
           </div>
         </div>
@@ -192,102 +228,113 @@ export default function Documents() {
           <Field
             label="Search"
             type="search"
-            placeholder="Search documents…"
+            placeholder="Search sources or topics…"
             icon={<Search size={15} aria-hidden="true" />}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
 
-        <div role="group" aria-label="Filter documents by type" className="flex flex-wrap gap-2 pb-1">
+        <div role="group" aria-label="Filter sources by type" className="flex flex-wrap gap-2 pb-1">
           {filters.map((f) => {
-            const active = filter === f
+            const active = filter === f.id
             return (
               <button
-                key={f}
+                key={f.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setFilter(f)}
+                onClick={() => setFilter(f.id)}
                 className={`cursor-pointer rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${
                   active
                     ? 'border-primary bg-primary text-on-primary'
                     : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink'
                 }`}
               >
-                {f}
+                {f.label}
               </button>
             )
           })}
         </div>
       </div>
 
-      {/* ── Document grid ────────────────────────────────────── */}
-      {visible.length === 0 ? (
+      {/* ── Live document grid ───────────────────────────────── */}
+      {loading ? (
+        <Card className="p-8 text-center">
+          <p className="text-[14px] text-muted">Loading sources…</p>
+        </Card>
+      ) : visible.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<Search size={20} aria-hidden="true" />}
-            title="No sources match"
+            icon={<FolderOpen size={20} aria-hidden="true" />}
+            title={query.trim() ? 'No sources match' : 'No sources uploaded yet'}
             body={
               query.trim()
-                ? `Nothing in the library matches “${query.trim()}”. Try another title, subject, or topic.`
-                : `No ${filter.toLowerCase()} in the library yet. Switch back to All to see everything.`
+                ? `Nothing matches “${query.trim()}”. Try another filename or topic.`
+                : 'Upload PDFs, documents, or text files so your background agents can index and cite them.'
             }
             action={
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setFilter('All')
-                  setQuery('')
-                }}
-              >
-                Clear search and filters
-              </Button>
+              query.trim() ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setFilter('all')
+                    setQuery('')
+                  }}
+                >
+                  Clear search and filters
+                </Button>
+              ) : (
+                <Button size="sm" onClick={() => fileRef.current?.click()}>
+                  <Upload size={14} aria-hidden="true" />
+                  Upload first source
+                </Button>
+              )
             }
           />
         </Card>
       ) : (
         <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((doc) => {
-            const meta = metaFor(doc)
-            const type = docType(doc)
-            const Icon = typeIcon[type]
-            const detail = meta.duration ?? (meta.pages ? `${meta.pages} pages` : doc.size)
+            const Icon = typeIcon[doc.category]
             return (
-              <li key={doc.id}>
+              <li key={doc._id}>
                 <Card className="flex h-full flex-col p-5">
                   <div className="flex items-start gap-3.5">
-                    <GlyphPlate tone={typeTone[type]} size={40}>
+                    <GlyphPlate tone={typeTone[doc.category]} size={40}>
                       <Icon size={17} aria-hidden="true" />
                     </GlyphPlate>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14.5px] font-semibold leading-snug text-ink">{doc.name}</p>
+                      <p className="truncate text-[14.5px] font-semibold leading-snug text-ink">
+                        {doc.name}
+                      </p>
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <Pill tone="blue">{meta.subject}</Pill>
-                        <Pill>{type}</Pill>
+                        <Pill tone="blue">{doc.kind.toUpperCase()}</Pill>
+                        <Pill>{typeLabel[doc.category]}</Pill>
                       </div>
                     </div>
                   </div>
 
                   <p className="num mt-3.5 text-[11.5px] uppercase tracking-[0.04em] text-muted">
-                    {detail} · uploaded {doc.addedLabel}
+                    {doc.size} · uploaded {doc.addedLabel}
                   </p>
 
                   {doc.topics.length > 0 ? (
                     <p className="mt-2 truncate text-[12.5px] text-muted">{doc.topics.join(' · ')}</p>
                   ) : (
-                    <p className="mt-2 text-[12.5px] italic text-muted">Extracting topics…</p>
+                    <p className="mt-2 text-[12.5px] italic text-muted">No topics extracted</p>
                   )}
 
                   <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
-                    <StatusBadge status={readStatus[meta.read]} />
+                    <StatusBadge status={statusMap[doc.state]} />
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setNotice(`Opening “${doc.name}” — preview is stubbed in this demo build.`)}
+                      onClick={() => void handleDelete(doc)}
+                      aria-label={`Remove ${doc.name}`}
                     >
-                      Open
-                      <ArrowRight size={14} aria-hidden="true" />
+                      <Trash2 size={14} aria-hidden="true" />
+                      Remove
                     </Button>
                   </div>
                 </Card>

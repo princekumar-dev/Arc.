@@ -16,7 +16,7 @@ import {
   Pill,
   StatusBadge,
 } from '../../components/ui'
-import { demoNote, subjects, user } from '../../lib/data'
+import { subjects, user } from '../../lib/data'
 
 /* ── Section rail ──────────────────────────────────────────── */
 
@@ -248,7 +248,7 @@ export default function Settings() {
         action={<Pill tone="neutral">Frontend demo</Pill>}
       />
 
-      <p className="text-[12.5px] text-muted">{demoNote}</p>
+
 
       <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
         {/* ── Section rail ──────────────────────────────────── */}
@@ -676,7 +676,7 @@ export default function Settings() {
             <Card>
               <CardHeader title="Data" subtitle="Where the numbers on this page come from" />
               <div className="space-y-4 border-t border-line p-5">
-                <p className="text-[12.5px] text-muted">{demoNote}</p>
+          
                 <p className="max-w-[70ch] text-[14px] leading-relaxed text-muted">
                   Nothing on this page is sent anywhere — the demo runs entirely in your browser, so
                   resetting only restores the local sample values.

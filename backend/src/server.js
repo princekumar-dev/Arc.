@@ -3,6 +3,7 @@ import express from 'express'
 import cors from 'cors'
 import mongoose from 'mongoose'
 import { connectDB, disconnectDB } from './config/db.js'
+import { startBackgroundRunner, stopBackgroundRunner } from './engine/runner.js'
 import authRoutes from './routes/auth.js'
 import coreRoutes from './routes/core.js'
 import agentRoutes from './routes/agents.js'
@@ -66,6 +67,7 @@ app.use((err, _req, res, _next) => {
 async function start() {
   try {
     await connectDB()
+    startBackgroundRunner()
     const server = app.listen(PORT, () => {
       console.log(`[server] Arc. API running at http://localhost:${PORT}`)
       console.log(`[server] Health check -> http://localhost:${PORT}/api/health`)
@@ -73,6 +75,7 @@ async function start() {
 
     const shutdown = async () => {
       console.log('[server] Shutting down gracefully...')
+      stopBackgroundRunner()
       server.close(async () => {
         await disconnectDB()
         process.exit(0)
