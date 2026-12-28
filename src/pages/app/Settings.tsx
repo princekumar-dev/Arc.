@@ -466,7 +466,7 @@ export default function Settings() {
                   <div className="min-w-0">
                     <p className="text-[15px] font-semibold text-ink">{profile.fullName}</p>
                     <p className="text-[13.5px] text-muted">
-                      {profile.level} · member since {profile.memberSince}
+                      Member since {profile.memberSince}
                     </p>
                   </div>
                 </div>

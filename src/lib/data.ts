@@ -73,7 +73,7 @@ export const student = {
   memberSince: 'September 2026',
   timezone: 'Asia/Kolkata (GMT+5:30)',
   dailyMinutes: 90,
-  level: 'Undergraduate · Computer Science',
+  level: 'Workspace owner',
 }
 
 export const today = {

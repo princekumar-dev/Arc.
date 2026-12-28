@@ -9,7 +9,7 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     initials: { type: String, default: 'AR' },
-    level: { type: String, default: 'Undergraduate · Computer Science' },
+    level: { type: String, default: 'Workspace owner' },
     timezone: { type: String, default: 'Asia/Kolkata (GMT+5:30)' },
     memberSince: { type: String, default: 'December 2026' },
     dailyMinutes: { type: Number, default: 90, min: 15, max: 480 },
