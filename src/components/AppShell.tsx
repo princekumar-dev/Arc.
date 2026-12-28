@@ -203,18 +203,18 @@ export function AppShell() {
 
       <nav
         aria-label="Primary"
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div className="my-auto flex flex-col gap-[clamp(6px,1.2vh,16px)] py-[2px]">
+        <div className="flex h-full min-h-fit flex-col justify-evenly gap-2">
           {navGroups.map((group, gi) => (
             <div
               key={group.label}
-              className={gi > 0 ? 'border-t border-navy-line/60 pt-[clamp(6px,1.1vh,14px)]' : ''}
+              className={`flex flex-1 flex-col justify-evenly ${gi > 0 ? 'border-t border-navy-line/60 pt-2' : ''}`}
             >
-              <p className="num mb-[clamp(2px,0.5vh,6px)] px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
+              <p className="num px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
                 {group.label}
               </p>
-              <div className="space-y-[clamp(1px,0.35vh,4px)]">
+              <div className="flex flex-1 flex-col justify-evenly gap-[2px]">
                 {group.items.map((item) => (
                   <NavLink
                     key={item.to}
@@ -325,7 +325,7 @@ export function AppShell() {
   )
 
   return (
-    <div className="min-h-dvh bg-ground">
+    <div className="min-h-dvh">
       {/* Desktop rail — silky spring slide with subtle depth blur */}
       <aside
         className={`fixed inset-y-0 left-0 z-30 hidden w-[252px] border-r border-navy-line will-change-transform transition-[transform,opacity,filter] duration-[520ms] ease-[cubic-bezier(0.16,1,0.3,1)] lg:block ${
