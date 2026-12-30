@@ -8,6 +8,8 @@ import authRoutes from './routes/auth.js'
 import coreRoutes from './routes/core.js'
 import agentRoutes from './routes/agents.js'
 import workspaceRoutes from './routes/workspace.js'
+import codeRoutes from './routes/code.js'
+import arcToolsRoutes from './routes/arcTools.js'
 
 const app = express()
 const PORT = Number(process.env.PORT) || 5000
@@ -52,6 +54,8 @@ app.use('/api/auth', authRoutes)
 app.use('/api', coreRoutes)
 app.use('/api', agentRoutes)
 app.use('/api', workspaceRoutes)
+app.use('/api', codeRoutes)
+app.use('/api', arcToolsRoutes)
 
 /* Error handler */
 app.use((err, _req, res, _next) => {

@@ -18,10 +18,10 @@ import { OnboardingTour, ReplayTourButton } from '../../components/OnboardingTou
 import { arcApi } from '../../lib/api'
 
 const quickActions = [
-  { label: 'Schedule Task', hint: 'Task Scheduler', icon: Target, to: '/app/planner' },
-  { label: 'Add Sources', hint: 'Sources & Context', icon: FileUp, to: '/app/documents' },
+  { label: 'Schedule Task', hint: 'Task Scheduler', icon: Target, to: '/app/scheduler' },
+  { label: 'Add Sources', hint: 'Sources & Context', icon: FileUp, to: '/app/sources' },
   { label: 'Review Checks', hint: 'Checks & Validation', icon: ListChecks, to: '/app/assessments' },
-  { label: 'View Reports', hint: 'Completion Reports', icon: BarChart3, to: '/app/reports' },
+  { label: 'View Reports', hint: 'Files & Reports', icon: BarChart3, to: '/app/files' },
 ]
 
 interface DashboardLiveData {
@@ -149,7 +149,7 @@ export default function Dashboard() {
             </p>
           </div>
         </div>
-        <Link to="/app/agent" className="shrink-0">
+        <Link to="/app/runs" className="shrink-0">
           <Button size="sm" variant="onDark">
             Inspect Agent
             <ArrowRight size={14} aria-hidden="true" />
@@ -208,7 +208,7 @@ export default function Dashboard() {
             subtitle="Daily autonomous task completion rate vs baseline target"
             action={
               <Link
-                to="/app/analytics"
+                to="/app/metrics"
                 className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-line bg-surface-elevated text-muted transition-colors hover:border-line-strong hover:text-primary"
                 aria-label="Open progress analytics"
               >
@@ -261,7 +261,7 @@ export default function Dashboard() {
           </div>
 
           <div className="mt-auto border-t border-line p-5">
-            <Link to="/app/planner" className="block">
+            <Link to="/app/scheduler" className="block">
               <Button variant="secondary" className="w-full">
                 Open Task Scheduler
                 <ArrowRight size={15} aria-hidden="true" />

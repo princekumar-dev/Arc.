@@ -177,10 +177,47 @@ export const arcApi = {
     createThread: (data: { title?: string; subject?: string }) =>
       request<unknown>('/tutor/threads', { method: 'POST', body: JSON.stringify(data) }),
     deleteThread: (id: string) => request<unknown>(`/tutor/threads/${id}`, { method: 'DELETE' }),
-    sendMessage: (threadId: string, text: string) =>
-      request<unknown>(`/tutor/threads/${threadId}/messages`, { method: 'POST', body: JSON.stringify({ text }) }),
+    sendMessage: (threadId: string, text: string, model?: string, subject?: string) =>
+      request<unknown>(`/tutor/threads/${threadId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ text, model, subject }),
+      }),
     toggleSaveNote: (threadId: string, msgId: string) =>
       request<unknown>(`/tutor/threads/${threadId}/messages/${msgId}/save`, { method: 'PATCH' }),
+    continueMessage: (threadId: string, msgId: string, model?: string) =>
+      request<unknown>(`/tutor/threads/${threadId}/messages/${msgId}/continue`, {
+        method: 'POST',
+        body: JSON.stringify({ model }),
+      }),
+    trending: () =>
+      request<{ source: 'live' | 'daily'; items: { tag: string; label: string; prompt: string }[] }>(
+        '/tutor/trending',
+      ),
+    suggestions: (data: {
+      messages: { role: 'user' | 'assistant'; text: string }[]
+      subject?: string
+      model?: string
+    }) =>
+      request<{ source: 'ai' | 'default'; suggestions: string[] }>('/tutor/suggestions', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    visualize: (data: { text: string; subject?: string; model?: string }) =>
+      request<{
+        source: 'ai' | 'parsed'
+        title: string
+        summary: string
+        steps: {
+          step: number
+          title: string
+          detail: string
+          tag: string
+          nodes: { id: string; label: string; state: 'pending' | 'active' | 'done' }[]
+        }[]
+      }>('/tutor/visualize', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   },
 
   documents: {
@@ -212,5 +249,136 @@ export const arcApi = {
     get: () => request<unknown>('/settings'),
     update: (patch: Record<string, unknown>) =>
       request<unknown>('/settings', { method: 'PATCH', body: JSON.stringify(patch) }),
+    dataStats: () =>
+      request<{
+        goals: number
+        threads: number
+        reports: number
+        approvals: number
+        decisions: number
+        documents: number
+      }>('/data/stats'),
+    clearData: (scope: 'chats' | 'goals' | 'reports' | 'approvals' | 'sources' | 'all') =>
+      request<{ ok: boolean; scope: string; removed: Record<string, number> }>('/data/clear', {
+        method: 'POST',
+        body: JSON.stringify({ scope }),
+      }),
+  },
+
+  code: {
+    trace: (data: { lang: string; code: string; entryCall?: string }) =>
+      request<unknown>('/code/trace', { method: 'POST', body: JSON.stringify(data) }),
+  },
+
+  arcTools: {
+    privacy: () =>
+      request<{
+        localAccess: {
+          status: 'unset' | 'granted' | 'denied'
+          autoLearn: boolean
+          folders: {
+            downloads: boolean
+            documents: boolean
+            desktop: boolean
+            pictures: boolean
+            videos: boolean
+            music: boolean
+          }
+          consentAt: string | null
+          lastLearnedAt: string | null
+          learnedSummary: string
+          learnedCount: number
+        }
+        roots: { key: string; label: string; path: string; exists: boolean }[]
+      }>('/arc/privacy'),
+    updatePrivacy: (patch: {
+      status?: 'unset' | 'granted' | 'denied'
+      autoLearn?: boolean
+      folders?: Partial<{
+        downloads: boolean
+        documents: boolean
+        desktop: boolean
+        pictures: boolean
+        videos: boolean
+        music: boolean
+      }>
+    }) =>
+      request<{
+        localAccess: {
+          status: 'unset' | 'granted' | 'denied'
+          autoLearn: boolean
+          folders: {
+            downloads: boolean
+            documents: boolean
+            desktop: boolean
+            pictures: boolean
+            videos: boolean
+            music: boolean
+          }
+          consentAt: string | null
+          lastLearnedAt: string | null
+          learnedSummary: string
+          learnedCount: number
+        }
+        learned?: { learnedCount: number; lastLearnedAt: string; foldersScanned: string[] } | null
+      }>('/arc/privacy', {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      }),
+    learnFiles: () =>
+      request<{
+        ok: boolean
+        learnedCount: number
+        lastLearnedAt: string
+        learnedSummary: string
+        foldersScanned: string[]
+      }>('/arc/privacy/learn', { method: 'POST' }),
+    clearLearned: () => request<{ ok: boolean }>('/arc/privacy/clear', { method: 'POST' }),
+    tools: () =>
+      request<{
+        workspaceRoot: string
+        roots: { key: string; label: string; path: string; exists: boolean }[]
+        tools: { name: string; description: string; sensitive: boolean }[]
+      }>('/arc/tools'),
+    files: (subdir = '', root = 'workspace') => {
+      const qs = new URLSearchParams()
+      if (root) qs.set('root', root)
+      if (subdir) qs.set('subdir', subdir)
+      return request<{
+        root: string
+        rootPath: string
+        requiresPermission?: boolean
+        totalCount?: number
+        folderCount?: number
+        fileCount?: number
+        truncated?: boolean
+        roots: { key: string; label: string; path: string; exists: boolean }[]
+        workspaceRoot: string
+        files: {
+          path: string
+          name: string
+          size: number
+          isDir?: boolean
+          kind?: string
+          root?: string
+          updatedAt: string
+        }[]
+      }>(`/arc/files?${qs.toString()}`)
+    },
+    readFile: (path: string, root = 'workspace') =>
+      request<{ root: string; path: string; kind?: string; pages?: number; content: string }>(
+        `/arc/files/read?root=${encodeURIComponent(root)}&path=${encodeURIComponent(path)}`,
+      ),
+    execute: (tool: string, args: Record<string, unknown> = {}) =>
+      request<{
+        ok?: boolean
+        requiresApproval?: boolean
+        approvalId?: string
+        message?: string
+        result?: unknown
+      }>('/arc/execute', {
+        method: 'POST',
+        body: JSON.stringify({ tool, args }),
+      }),
   },
 }

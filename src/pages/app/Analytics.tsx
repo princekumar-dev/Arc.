@@ -82,21 +82,30 @@ export default function Analytics() {
   const [data, setData] = useState<AnalyticsPayload | null>(null)
   const [loading, setLoading] = useState(true)
 
-  function loadMetrics() {
-    setLoading(true)
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null)
+
+  function loadMetrics(silent = false) {
+    if (!silent) setLoading(true)
     arcApi
       .analytics()
       .then((res) => {
         setData(res as AnalyticsPayload)
+        setLastUpdated(
+          new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        )
       })
       .catch(() => {
-        setData(null)
+        if (!silent) setData(null)
       })
-      .finally(() => setLoading(false))
+      .finally(() => {
+        if (!silent) setLoading(false)
+      })
   }
 
   useEffect(() => {
-    loadMetrics()
+    loadMetrics(false)
+    const timer = window.setInterval(() => loadMetrics(true), 10000)
+    return () => window.clearInterval(timer)
   }, [])
 
   const ps09 = data?.ps09 ?? {
@@ -133,10 +142,16 @@ export default function Analytics() {
         title="Evaluation Metrics"
         description="Autonomous completion rate, recovery, scheduling accuracy, deadline adherence, and interventions"
         action={
-          <Button variant="secondary" size="sm" onClick={loadMetrics} disabled={loading}>
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Pill tone="success">
+              <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-success" aria-hidden="true" />
+              Live{lastUpdated ? ` · ${lastUpdated}` : ''}
+            </Pill>
+            <Button variant="secondary" size="sm" onClick={() => loadMetrics(false)} disabled={loading}>
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
+              Refresh
+            </Button>
+          </div>
         }
       />
 

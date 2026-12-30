@@ -44,15 +44,24 @@ export default function App() {
             }
           >
             <Route index element={<Dashboard />} />
-            <Route path="planner" element={<Planner />} />
-            <Route path="agent" element={<AgentCenter />} />
-            <Route path="tutor" element={<Tutor />} />
-            <Route path="documents" element={<Documents />} />
-            <Route path="assessments" element={<Assessments />} />
-            <Route path="analytics" element={<Analytics />} />
+            <Route path="command" element={<Tutor />} />
+            <Route path="runs" element={<AgentCenter />} />
             <Route path="approvals" element={<Approvals />} />
-            <Route path="reports" element={<Reports />} />
+            <Route path="files" element={<Reports />} />
+            <Route path="scheduler" element={<Planner />} />
+            <Route path="sources" element={<Documents />} />
+            <Route path="metrics" element={<Analytics />} />
+            <Route path="checks" element={<Assessments />} />
             <Route path="settings" element={<Settings />} />
+
+            {/* Clean redirects from legacy URLs */}
+            <Route path="tutor" element={<Navigate to="/app/command" replace />} />
+            <Route path="agent" element={<Navigate to="/app/runs" replace />} />
+            <Route path="reports" element={<Navigate to="/app/files" replace />} />
+            <Route path="planner" element={<Navigate to="/app/scheduler" replace />} />
+            <Route path="documents" element={<Navigate to="/app/sources" replace />} />
+            <Route path="analytics" element={<Navigate to="/app/metrics" replace />} />
+            <Route path="assessments" element={<Navigate to="/app/checks" replace />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

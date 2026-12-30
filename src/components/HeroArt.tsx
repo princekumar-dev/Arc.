@@ -38,12 +38,12 @@ const STAGE_META: Record<Stage, StageConfig> = {
     label: 'PLANNING',
     activeCard: 1,
     objPct: 38,
-    objTasks: '3 of 8 tasks queued',
-    execTitle: 'Queued for run',
-    execPct: 12,
+    objTasks: '1 of 5 tasks queued',
+    execTitle: 'Queued for local run',
+    execPct: 16,
     execBadge: 'QUEUED',
-    ckptId: 'ckpt_9f30 ready',
-    ckptSub: 'graph validated · awaiting run',
+    ckptId: 'CKPT_FB3B ready',
+    ckptSub: 'DAG validated · acyclic',
     healthText: '0 FAILURES',
     healthColor: 'var(--color-success)',
   },
@@ -53,13 +53,13 @@ const STAGE_META: Record<Stage, StageConfig> = {
     label: 'RUNNING',
     activeCard: 2,
     objPct: 64,
-    objTasks: '5 of 8 tasks complete',
-    execTitle: 'Summary Notes',
-    execPct: 78,
+    objTasks: '3 of 5 tasks complete',
+    execTitle: 'Running local tools',
+    execPct: 74,
     execBadge: 'LIVE',
-    ckptId: 'ckpt_9f31 pending',
-    ckptSub: 'syncing step snapshots…',
-    healthText: '0 FAILURES',
+    ckptId: 'CKPT_7CA5 active',
+    ckptSub: 'saving workspace artifact…',
+    healthText: '6 TOOLS READY',
     healthColor: 'var(--color-success)',
   },
   error: {
@@ -68,13 +68,13 @@ const STAGE_META: Record<Stage, StageConfig> = {
     label: 'RETRYING',
     activeCard: 2,
     objPct: 64,
-    objTasks: '5 of 8 · paused on retry',
+    objTasks: '3 of 5 · retrying step',
     execTitle: 'Timeout · Retry 1/3',
-    execPct: 78,
-    execBadge: 'ALERT',
-    ckptId: 'ckpt_9f31 locked',
-    ckptSub: 'state protected on failure',
-    healthText: '1 ALARM · RETRY',
+    execPct: 74,
+    execBadge: 'BACKOFF',
+    ckptId: 'CKPT_7CA5 locked',
+    ckptSub: 'state protected on crash',
+    healthText: '1 RETRY · SAFE',
     healthColor: 'var(--color-danger)',
   },
   checkpoint: {
@@ -83,12 +83,12 @@ const STAGE_META: Record<Stage, StageConfig> = {
     label: 'SAVED',
     activeCard: 3,
     objPct: 88,
-    objTasks: '7 of 8 tasks complete',
-    execTitle: 'Sources Synthesized',
+    objTasks: '4 of 5 tasks complete',
+    execTitle: 'Workspace Saved',
     execPct: 100,
     execBadge: 'DONE',
-    ckptId: 'ckpt_a40c saved',
-    ckptSub: 'resumable · zero state loss',
+    ckptId: 'CKPT_FB0A saved',
+    ckptSub: 'resumable · PDF ready',
     healthText: 'RECOVERED',
     healthColor: 'var(--color-success)',
   },
@@ -385,7 +385,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           fill="var(--color-muted)"
           fontFamily="JetBrains Mono Variable, ui-monospace, monospace"
         >
-          DAG · 8 NODES
+          DAG · 5 NODES
         </text>
       </g>
 
@@ -542,7 +542,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           fill="var(--color-ink)"
           fontFamily="Inter Variable, Inter, system-ui, sans-serif"
         >
-          Weekly Report · 7d
+          API Incident · 7d
         </text>
 
         <rect x="16" y="61" width="172" height="6" rx="3" fill="var(--color-surface-strong)" />
@@ -843,7 +843,7 @@ export function HeroArt({ className = '' }: { className?: string }) {
           fill={isRejected ? '#E57373' : 'var(--color-ink)'}
           fontFamily="Inter Variable, Inter, system-ui, sans-serif"
         >
-          {isApproved ? 'Report Submitted' : isRejected ? 'Action Blocked' : 'Submit Final Report'}
+          {isApproved ? 'Action Dispatched' : isRejected ? 'Action Blocked' : 'SHA-256 · Send Report'}
         </text>
 
         {/* Interactive Approve button */}

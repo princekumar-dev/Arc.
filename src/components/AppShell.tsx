@@ -5,7 +5,6 @@ import {
   Bell,
   Bot,
   CalendarRange,
-  ClipboardCheck,
   FileText,
   FolderOpen,
   LayoutDashboard,
@@ -37,30 +36,33 @@ interface NavItem {
 
 const navGroups: { label: string; items: NavItem[] }[] = [
   {
-    label: 'Execution',
+    label: 'Arc',
     items: [
-      { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/app/planner', label: 'Task Scheduler', icon: CalendarRange },
-      { to: '/app/agent', label: 'Agent Center', icon: Bot, live: true },
-      { to: '/app/tutor', label: 'Agent Console', icon: Terminal },
+      { to: '/app', label: 'Home', icon: LayoutDashboard, end: true },
+      { to: '/app/command', label: 'Command', icon: Terminal },
+      { to: '/app/runs', label: 'Runs', icon: Bot, live: true },
+      { to: '/app/approvals', label: 'Approvals', icon: ShieldCheck },
+      { to: '/app/files', label: 'Files & Reports', icon: FileText },
     ],
   },
   {
-    label: 'Context & Quality',
+    label: 'Workspace',
     items: [
-      { to: '/app/documents', label: 'Sources & Context', icon: FolderOpen },
-      { to: '/app/assessments', label: 'Checks & Validation', icon: ClipboardCheck },
-      { to: '/app/analytics', label: 'Evaluation Metrics', icon: BarChart3 },
+      { to: '/app/scheduler', label: 'Scheduler', icon: CalendarRange },
+      { to: '/app/sources', label: 'Sources', icon: FolderOpen },
+      { to: '/app/metrics', label: 'Metrics', icon: BarChart3 },
     ],
   },
   {
-    label: 'Oversight',
+    label: 'System',
     items: [
-      { to: '/app/approvals', label: 'Approval Gates', icon: ShieldCheck },
-      { to: '/app/reports', label: 'Completion Reports', icon: FileText },
       { to: '/app/settings', label: 'Settings', icon: Settings },
     ],
   },
+]
+
+const secondarySearchPages: SearchEntry[] = [
+  { label: 'Checks & Validation', hint: 'Page', to: '/app/assessments' },
 ]
 
 const allNavItems = navGroups.flatMap((g) => g.items)
@@ -80,9 +82,9 @@ function buildSearchEntries(liveTasks: { title: string }[]): SearchEntry[] {
   const taskEntries: SearchEntry[] = liveTasks.map((t) => ({
     label: t.title,
     hint: 'Task',
-    to: '/app/agent',
+    to: '/app/runs',
   }))
-  return [...pages, ...taskEntries]
+  return [...pages, ...secondarySearchPages, ...taskEntries]
 }
 
 export function AppShell() {
@@ -141,7 +143,7 @@ export function AppShell() {
         .then((d: any) => {
           if (!active || !d) return
           setPendingApprovals(Number(d.pendingApprovals || 0))
-          setLiveCompletion(Number(d.goal?.completion || 0))
+          setLiveCompletion(d.activeGoals > 0 ? Number(d.goal?.completion || 0) : 0)
           setLiveTasks(Array.isArray(d.goal?.tasks) ? d.goal.tasks : [])
           if (d.runningTask?.title) {
             setLiveAction(d.runningTask.title)
@@ -252,108 +254,167 @@ export function AppShell() {
         data-tour={isDesktop ? 'sidebar-nav' : undefined}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <div className="flex h-full min-h-fit flex-col justify-evenly gap-2">
-          {navGroups.map((group, gi) => (
-            <div
-              key={group.label}
-              className={`flex flex-1 flex-col justify-evenly ${gi > 0 ? 'border-t border-navy-line/60 pt-2' : ''}`}
-            >
-              <p className="num px-3 text-[9.5px] uppercase tracking-[0.12em] text-on-navy-muted/65">
-                {group.label}
-              </p>
-              <div className="flex flex-1 flex-col justify-evenly gap-[2px]">
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    data-tour={
-                      isDesktop
-                        ? item.to === '/app'
-                          ? 'nav-dashboard'
-                          : `nav-${item.to.split('/').pop()}`
-                        : undefined
-                    }
-                    className={({ isActive }) =>
-                      `group flex items-center gap-2.5 rounded-control px-2.5 py-[clamp(4px,0.72vh,8px)] text-[13px] font-medium leading-tight transition-all duration-150 ${
-                        isActive
-                          ? 'bg-primary text-on-primary shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_35%,transparent)]'
-                          : 'text-on-navy-muted hover:bg-navy-soft hover:text-on-navy'
-                      }`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <item.icon
-                          size={15}
-                          strokeWidth={isActive ? 2.1 : 1.85}
-                          aria-hidden="true"
-                          className="shrink-0"
-                        />
-                        <span className="flex-1 truncate">{item.label}</span>
-                        {'live' in item && item.live ? (
+        <div className="flex h-full flex-col justify-between py-1">
+          {navGroups.map((group) => {
+            const isSystem = group.label === 'System'
+            return (
+              <div key={group.label} className="flex flex-col gap-1.5">
+                {group.label !== 'Arc' ? (
+                  <div
+                    aria-hidden="true"
+                    className="mx-2 mb-2 h-px bg-gradient-to-r from-transparent via-navy-line/80 to-transparent"
+                  />
+                ) : null}
+                <div className="flex items-center justify-between px-3 pb-1">
+                  <p className="num text-[9.5px] font-semibold uppercase tracking-[0.14em] text-on-navy-muted/65">
+                    {group.label}
+                  </p>
+                  {group.label === 'Arc' && pendingApprovals > 0 ? (
+                    <span className="num rounded-full bg-primary/15 px-1.5 py-[1px] text-[9px] font-semibold text-primary">
+                      {pendingApprovals} pending
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex flex-col gap-1">
+                  {group.items.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      data-tour={
+                        isDesktop
+                          ? item.to === '/app'
+                            ? 'nav-dashboard'
+                            : `nav-${item.to.split('/').pop()}`
+                          : undefined
+                      }
+                      className={({ isActive }) =>
+                        `group relative flex items-center gap-2.5 rounded-xl px-2.5 py-[clamp(7px,0.95vh,10px)] text-[13px] font-medium leading-tight transition-all duration-200 ${
+                          isActive
+                            ? 'bg-primary text-on-primary shadow-[0_6px_18px_-6px_color-mix(in_srgb,var(--color-primary)_65%,transparent),inset_0_1px_0_rgba(255,255,255,0.22)]'
+                            : 'text-on-navy-muted hover:bg-navy-soft/85 hover:text-on-navy'
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {isActive ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-white/80"
+                            />
+                          ) : null}
                           <span
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full nn-pulse-soft ${
-                              isActive ? 'bg-on-primary' : 'bg-success'
-                            }`}
-                            aria-label="Live"
-                          />
-                        ) : null}
-                        {item.to === '/app/approvals' && pendingApprovals > 0 ? (
-                          <span
-                            className={`num inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[9.5px] font-semibold ${
+                            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors duration-200 ${
                               isActive
-                                ? 'bg-white/20 text-on-primary'
-                                : 'bg-navy-line text-on-navy'
+                                ? 'bg-white/18 text-on-primary'
+                                : 'bg-transparent text-on-navy-muted group-hover:bg-navy-line/50 group-hover:text-on-navy'
                             }`}
                           >
-                            {pendingApprovals}
+                            <item.icon
+                              size={14}
+                              strokeWidth={isActive ? 2.15 : 1.85}
+                              aria-hidden="true"
+                            />
                           </span>
-                        ) : null}
-                      </>
-                    )}
-                  </NavLink>
-                ))}
+                          <span className="flex-1 truncate transition-transform duration-200 group-hover:translate-x-[1.5px]">
+                            {item.label}
+                          </span>
+                          {'live' in item && item.live ? (
+                            <span
+                              className={`relative flex h-2 w-2 shrink-0 items-center justify-center`}
+                              aria-label="Live"
+                            >
+                              <span
+                                className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-55 ${
+                                  isActive ? 'bg-white' : 'bg-success'
+                                }`}
+                              />
+                              <span
+                                className={`relative inline-flex h-1.5 w-1.5 rounded-full ${
+                                  isActive ? 'bg-on-primary' : 'bg-success'
+                                }`}
+                              />
+                            </span>
+                          ) : null}
+                          {item.to === '/app/approvals' && pendingApprovals > 0 ? (
+                            <span
+                              className={`num inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[9.5px] font-semibold ${
+                                isActive
+                                  ? 'bg-white/22 text-on-primary'
+                                  : 'bg-primary/20 text-primary'
+                              }`}
+                            >
+                              {pendingApprovals}
+                            </span>
+                          ) : null}
+                        </>
+                      )}
+                    </NavLink>
+                  ))}
+                  {isSystem ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearchOpen(true)}
+                      className="group flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-[clamp(7px,0.95vh,10px)] text-left text-[13px] font-medium text-on-navy-muted transition-all duration-200 hover:bg-navy-soft/85 hover:text-on-navy"
+                    >
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-on-navy-muted transition-colors duration-200 group-hover:bg-navy-line/50 group-hover:text-on-navy">
+                        <Search size={14} strokeWidth={1.85} aria-hidden="true" />
+                      </span>
+                      <span className="flex-1 truncate transition-transform duration-200 group-hover:translate-x-[1.5px]">
+                        Quick Jump
+                      </span>
+                      <kbd className="num rounded-md border border-navy-line/80 bg-navy-soft/90 px-1.5 py-[2px] text-[9.5px] font-semibold text-on-navy-muted shadow-sm">
+                        ⌘K
+                      </kbd>
+                    </button>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </nav>
 
       {/* Interactive live agent status card */}
       <NavLink
-        to="/app/agent"
-        className="mx-1 mt-[clamp(6px,1vh,10px)] shrink-0 block rounded-control border border-navy-line bg-navy-soft/80 px-3 py-[clamp(6px,0.9vh,9px)] transition-all duration-150 hover:border-primary/50 hover:bg-navy-soft"
+        to="/app/runs"
+        className="group mx-1 mt-2 block shrink-0 rounded-xl border border-navy-line/80 bg-gradient-to-br from-navy-soft/95 to-navy-soft/55 px-3 py-2.5 shadow-sm transition-all duration-200 hover:border-primary/50 hover:shadow-[0_4px_14px_-6px_color-mix(in_srgb,var(--color-primary)_40%,transparent)]"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-success nn-pulse-soft" aria-hidden="true" />
-            <span className="num text-[10px] uppercase tracking-[0.07em] text-on-navy">
+            <span className="relative flex h-2 w-2 items-center justify-center" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-55" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
+            </span>
+            <span className="num text-[10px] font-semibold uppercase tracking-[0.09em] text-on-navy">
               {liveCompletion > 0 ? 'Agent active' : 'Agent ready'}
             </span>
           </div>
-          <span className="num text-[10px] font-semibold text-on-navy-muted">{liveCompletion}%</span>
+          <span className="num text-[10px] font-semibold text-primary">{liveCompletion}%</span>
         </div>
-        <p className="mt-0.5 truncate text-[11.5px] text-on-navy-muted">{liveAction}</p>
-        <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-navy-line">
+        <p className="mt-1 truncate text-[11.5px] text-on-navy-muted transition-colors group-hover:text-on-navy/90">
+          {liveAction}
+        </p>
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-navy-line/80">
           <div
-            className="h-full rounded-full bg-primary transition-[width] duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-primary to-primary/70 transition-[width] duration-500"
             style={{ width: `${liveCompletion}%` }}
           />
         </div>
       </NavLink>
 
       {/* Refined profile + compact sign out row */}
-      <div className="mx-1 mt-2 flex items-center gap-2 border-t border-navy-line pt-2.5">
+      <div className="mx-1 mt-2.5 flex items-center gap-1.5 border-t border-navy-line/60 pt-2.5">
         <NavLink
           to="/app/settings"
-          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1.5 py-1.5 transition-colors hover:bg-navy-soft"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-navy-soft/80"
         >
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[11px] font-semibold text-on-navy ring-1 ring-primary/40">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/30 to-primary/10 text-[11px] font-semibold text-on-navy ring-1 ring-primary/45 shadow-sm">
             {currentUser.initials}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[12.5px] font-medium text-on-navy">
+            <span className="block truncate text-[12.5px] font-semibold text-on-navy">
               {currentUser.fullName}
             </span>
             <span className="num block truncate text-[10px] text-on-navy-muted">
@@ -643,7 +704,7 @@ export function AppShell() {
 
           {/* Compact live agent bar inside popup */}
           <NavLink
-            to="/app/agent"
+            to="/app/runs"
             className="mt-3 block rounded-control border border-navy-line bg-navy-soft/80 px-3 py-2 transition-colors hover:border-primary/50 hover:bg-navy-soft"
           >
             <div className="flex items-center justify-between gap-2">

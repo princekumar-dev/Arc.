@@ -1,494 +1,491 @@
-import { useState } from 'react'
-import type { ChangeEvent, FormEvent, ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
-  CalendarDays,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Flag,
-  ListChecks,
   Plus,
-  Target,
+  Trash2,
+  X,
 } from 'lucide-react'
 import {
   Button,
   Card,
   CardHeader,
+  EmptyState,
   Field,
   GlyphPlate,
   PageHeader,
   Pill,
-  StatBlock,
   StatusBadge,
 } from '../../components/ui'
-import {
-  deadlines,
-  demoNote,
-  goal,
-  sessions as weekSessions,
-  subjects,
-} from '../../lib/data'
-import type { Session as WeekSession } from '../../lib/data'
+import { useToast } from '../../components/Toast'
+import { arcApi } from '../../lib/api'
 
-const weekDayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const todayIndex = 0 // Monday, Dec 28 2026 — exam day is Wednesday Dec 30
-const currentIso = '2026-12-28'
-
-const stateMap: Record<string, { badge: 'pending' | 'queued'; tone: 'warning' | 'neutral' }> = {
-  due: { badge: 'pending', tone: 'warning' },
-  upcoming: { badge: 'queued', tone: 'neutral' },
+interface LiveSession {
+  _id: string
+  day: string
+  dayNum: string
+  dateLabel: string
+  dateIso: string
+  subject: string
+  title: string
+  start: string
+  minutes: number
 }
 
-/* ── Small select that matches the Field styling ────────────── */
+interface LiveDeadline {
+  _id: string
+  title: string
+  subject: string
+  dueLabel: string
+  daysLeft: number
+  state: 'due' | 'upcoming'
+}
 
-function SelectField({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string
-  value: string
-  onChange: (e: ChangeEvent<HTMLSelectElement>) => void
-  children: ReactNode
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-[13.5px] font-semibold text-ink">{label}</span>
-      <select
-        value={value}
-        onChange={onChange}
-        className="h-12 w-full rounded-control border border-line bg-surface px-4 text-[15px] text-ink transition-colors duration-150 hover:border-line-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-      >
-        {children}
-      </select>
-    </label>
-  )
+const CATEGORIES = ['Research', 'Monitoring', 'Reporting', 'Automation'] as const
+
+const categoryColor: Record<string, string> = {
+  Research: '#0D7377',
+  Monitoring: '#24598A',
+  Reporting: '#2D6A4F',
+  Automation: '#7A4F6B',
+}
+
+function toIsoDate(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function startOfWeekMonday(d: Date): Date {
+  const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const dow = copy.getDay()
+  const diff = dow === 0 ? -6 : 1 - dow
+  copy.setDate(copy.getDate() + diff)
+  return copy
 }
 
 export default function Planner() {
+  useEffect(() => {
+    document.title = 'Task Scheduler — Arc'
+  }, [])
+
+  const toast = useToast()
+  const todayIso = useMemo(() => toIsoDate(new Date()), [])
   const [weekOffset, setWeekOffset] = useState(0)
-  const [selectedDay, setSelectedDay] = useState(todayIndex)
-  const [sessions, setSessions] = useState<WeekSession[]>(weekSessions)
+  const [selectedIso, setSelectedIso] = useState<string>(todayIso)
+
+  const [sessions, setSessions] = useState<LiveSession[]>([])
+  const [deadlines, setDeadlines] = useState<LiveDeadline[]>([])
+  const [loading, setLoading] = useState(true)
+
   const [formOpen, setFormOpen] = useState(false)
-  const [savedLabel, setSavedLabel] = useState<string | null>(null)
-  const [subjectShort, setSubjectShort] = useState('DSA')
-  const [date, setDate] = useState(currentIso)
-  const [time, setTime] = useState('18:00')
-  const [duration, setDuration] = useState('45')
+  const [submitting, setSubmitting] = useState(false)
+  const [title, setTitle] = useState('')
+  const [category, setCategory] = useState<string>('Research')
+  const [dateIso, setDateIso] = useState(todayIso)
+  const [start, setStart] = useState('09:00')
+  const [minutes, setMinutes] = useState(45)
 
-  /* Week arithmetic — Dec 28 2026 (Mon) → Jan 3 2027 (Sun) */
-  const start = new Date(2026, 11, 28 + weekOffset * 7)
-  const end = new Date(2026, 11, 34 + weekOffset * 7)
-  const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  const rangeLabel =
-    start.getFullYear() === end.getFullYear()
-      ? `${fmt(start)} – ${fmt(end)}, ${end.getFullYear()}`
-      : `${fmt(start)}, ${start.getFullYear()} – ${fmt(end)}, ${end.getFullYear()}`
-  const dayDate = (i: number) => new Date(2026, 11, 28 + weekOffset * 7 + i)
-  const isoOf = (i: number) => {
-    const d = dayDate(i)
-    const m = `${d.getMonth() + 1}`.padStart(2, '0')
-    const day = `${d.getDate()}`.padStart(2, '0')
-    return `${d.getFullYear()}-${m}-${day}`
-  }
-  const dayIndexOf = (iso: string) => {
-    const [y, m, d] = iso.split('-').map(Number)
-    if (!y || !m || !d) return null
-    const diff = Math.round((new Date(y, m - 1, d).getTime() - start.getTime()) / 86_400_000)
-    return diff >= 0 && diff < 7 ? diff : null
+  function loadPlanner() {
+    setLoading(true)
+    arcApi.planner
+      .get()
+      .then((res) => {
+        const data = res as { sessions?: LiveSession[]; deadlines?: LiveDeadline[] }
+        setSessions(Array.isArray(data?.sessions) ? data.sessions : [])
+        setDeadlines(Array.isArray(data?.deadlines) ? data.deadlines : [])
+      })
+      .catch(() => {
+        setSessions([])
+        setDeadlines([])
+      })
+      .finally(() => setLoading(false))
   }
 
-  const visible = weekOffset === 0 ? sessions : []
-  const totalMinutes = visible.reduce((t, s) => t + s.minutes, 0)
-  const weekdayCount = visible.filter((s) => weekDayLabels.indexOf(s.day) < 5).length
-  const weekendCount = visible.length - weekdayCount
-  const coveredNames = Array.from(new Set(visible.map((s) => s.subject)))
-  const dayTotals = weekDayLabels.map((label) =>
-    visible.filter((s) => s.day === label).reduce((t, s) => t + s.minutes, 0),
+  useEffect(() => {
+    loadPlanner()
+  }, [])
+
+  const weekDays = useMemo(() => {
+    const monday = startOfWeekMonday(new Date())
+    monday.setDate(monday.getDate() + weekOffset * 7)
+    return Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(monday)
+      dt.setDate(monday.getDate() + i)
+      const iso = toIsoDate(dt)
+      return {
+        iso,
+        day: dt.toLocaleDateString('en-US', { weekday: 'short' }),
+        dayNum: String(dt.getDate()),
+        fullLabel: dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }),
+        isToday: iso === todayIso,
+      }
+    })
+  }, [weekOffset, todayIso])
+
+  const rangeLabel = useMemo(() => {
+    if (!weekDays.length) return ''
+    const first = new Date(`${weekDays[0].iso}T00:00:00`)
+    const last = new Date(`${weekDays[6].iso}T00:00:00`)
+    const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }
+    return `${first.toLocaleDateString('en-US', opts)} – ${last.toLocaleDateString('en-US', opts)}`
+  }, [weekDays])
+
+  const selectedDayMeta =
+    weekDays.find((d) => d.iso === selectedIso) ?? weekDays[0]
+
+  const daySessions = useMemo(
+    () =>
+      sessions
+        .filter((s) => s.dateIso === selectedIso)
+        .sort((a, b) => a.start.localeCompare(b.start)),
+    [sessions, selectedIso],
   )
-  const onTrack = dayTotals.filter((t) => t >= goal.minutesPerDay).length
 
-  const openForm = () => {
-    setFormOpen((v) => !v)
-    setSavedLabel(null)
+  const dayMinutes = daySessions.reduce((sum, s) => sum + (s.minutes || 0), 0)
+
+  const weekLoad = useMemo(() => {
+    const inWeek = new Set(weekDays.map((d) => d.iso))
+    const byCat = new Map<string, number>()
+    for (const s of sessions) {
+      if (!inWeek.has(s.dateIso)) continue
+      byCat.set(s.subject, (byCat.get(s.subject) || 0) + (s.minutes || 0))
+    }
+    return Array.from(byCat.entries()).map(([name, mins]) => ({
+      name,
+      hours: (mins / 60).toFixed(1),
+    }))
+  }, [sessions, weekDays])
+
+  async function handleCreate(e: FormEvent) {
+    e.preventDefault()
+    if (!title.trim()) return
+    setSubmitting(true)
+    try {
+      await arcApi.planner.createSession({
+        title: title.trim(),
+        subject: category,
+        dateIso,
+        start,
+        minutes: Number(minutes) || 45,
+      })
+      setTitle('')
+      setFormOpen(false)
+      setSelectedIso(dateIso)
+      toast.success({ title: 'Task scheduled', message: `Saved to MongoDB for ${dateIso} at ${start}.` })
+      loadPlanner()
+    } catch (err) {
+      toast.error({
+        title: 'Schedule failed',
+        message: err instanceof Error ? err.message : 'Could not schedule task.',
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  const saveSession = (e: FormEvent) => {
-    e.preventDefault()
-    const day = dayIndexOf(date) ?? selectedDay
-    const minutes = Math.max(15, Number(duration) || 45)
-    const d = dayDate(day)
-    const subj = subjects.find((s) => s.short === subjectShort) ?? subjects[0]
-    setSessions((prev) => [
-      ...prev,
-      {
-        id: `ns${prev.length + 1}`,
-        day: weekDayLabels[day],
-        dayNum: `${d.getDate()}`,
-        dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        subject: subj.short,
-        title: `${subj.name} focus session`,
-        start: time,
-        minutes,
-      },
-    ])
-    setSelectedDay(day)
-    setSavedLabel(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))
+  async function handleDelete(s: LiveSession) {
+    try {
+      await arcApi.planner.deleteSession(s._id)
+      setSessions((prev) => prev.filter((item) => item._id !== s._id))
+      toast.info({ title: 'Task removed', message: s.title })
+    } catch (err) {
+      toast.error({
+        title: 'Delete failed',
+        message: err instanceof Error ? err.message : 'Could not remove task.',
+      })
+    }
   }
 
   return (
     <div className="space-y-6">
-      <p className="text-[12.5px] text-muted">{demoNote}</p>
-
       <PageHeader
+        eyebrow="Execution"
         title="Task Scheduler"
         description="Schedule tasks, manage dependencies, handle delayed actions, and keep deadlines on track."
         action={
-          <Button onClick={openForm} aria-expanded={formOpen}>
-            <Plus size={16} aria-hidden="true" />
-            Plan a session
+          <Button
+            size="sm"
+            onClick={() => {
+              setDateIso(selectedIso)
+              setFormOpen((v) => !v)
+            }}
+          >
+            {formOpen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+            {formOpen ? 'Close' : 'Schedule task'}
           </Button>
         }
       />
 
-      {/* ── Inline planning form ──────────────────────────────── */}
+      {/* ── Inline Schedule Task Form (live MongoDB) ─────────── */}
       {formOpen ? (
         <Card className="p-5">
-          <form onSubmit={saveSession} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <SelectField
-              label="Subject"
-              value={subjectShort}
-              onChange={(e) => setSubjectShort(e.target.value)}
-            >
-              {subjects.map((s) => (
-                <option key={s.id} value={s.short}>
-                  {s.name}
-                </option>
-              ))}
-            </SelectField>
-            <Field
-              label="Date"
-              type="date"
-              value={date}
-              onChange={(e) => {
-                setDate(e.target.value)
-                const day = dayIndexOf(e.target.value)
-                if (day !== null) setSelectedDay(day)
-              }}
-            />
-            <Field label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-            <Field
-              label="Duration"
-              type="number"
-              min={15}
-              step={15}
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-              hint="minutes"
-            />
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2 xl:col-span-4">
-              <Button type="submit">Save session</Button>
-              <Button type="button" variant="secondary" onClick={openForm}>
+          <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+            <div className="sm:col-span-2">
+              <Field
+                label="Task title"
+                placeholder="e.g., Collect weekly research papers"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+            </div>
+
+            <label className="block">
+              <span className="mb-1.5 block text-[13.5px] font-semibold text-ink">Category</span>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-12 w-full rounded-control border border-line bg-surface px-3.5 text-[14.5px] text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="mb-1.5 block text-[13.5px] font-semibold text-ink">Date</span>
+              <input
+                type="date"
+                value={dateIso}
+                onChange={(e) => setDateIso(e.target.value)}
+                className="num h-12 w-full rounded-control border border-line bg-surface px-3 text-[13.5px] text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="mb-1.5 block text-[13.5px] font-semibold text-ink">Time</span>
+                <input
+                  type="time"
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                  className="num h-12 w-full rounded-control border border-line bg-surface px-2.5 text-[13px] text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-[13.5px] font-semibold text-ink">Mins</span>
+                <input
+                  type="number"
+                  min={5}
+                  max={480}
+                  value={minutes}
+                  onChange={(e) => setMinutes(Number(e.target.value))}
+                  className="num h-12 w-full rounded-control border border-line bg-surface px-2.5 text-[13px] text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                />
+              </label>
+            </div>
+
+            <div className="sm:col-span-2 lg:col-span-5 flex justify-end gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={() => setFormOpen(false)}>
                 Cancel
               </Button>
-              {savedLabel ? (
-                <span className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status="completed" />
-                  <span className="text-[13px] text-muted">Session saved to {savedLabel}.</span>
-                </span>
-              ) : null}
+              <Button type="submit" size="sm" disabled={submitting || !title.trim()}>
+                {submitting ? 'Scheduling…' : 'Save to schedule'}
+              </Button>
             </div>
           </form>
         </Card>
       ) : null}
 
-      {/* ── Week view + deadlines ─────────────────────────────── */}
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+        {/* ── Weekly Selector + Agenda Timeline ──────────────── */}
+        <Card className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+              <button
+                type="button"
                 aria-label="Previous week"
                 onClick={() => setWeekOffset((w) => w - 1)}
+                className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-elevated text-muted transition-colors hover:border-line-strong hover:text-ink"
               >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </Button>
-              <span className="num text-[14.5px] font-semibold text-ink">{rangeLabel}</span>
-              <Button
-                variant="outline"
-                size="sm"
+                <ChevronLeft size={16} />
+              </button>
+              <span className="num text-[13px] font-medium text-ink">{rangeLabel}</span>
+              <button
+                type="button"
                 aria-label="Next week"
                 onClick={() => setWeekOffset((w) => w + 1)}
+                className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-line bg-surface-elevated text-muted transition-colors hover:border-line-strong hover:text-ink"
               >
-                <ChevronRight size={16} aria-hidden="true" />
-              </Button>
+                <ChevronRight size={16} />
+              </button>
             </div>
+
             <Button
               variant="secondary"
               size="sm"
               onClick={() => {
                 setWeekOffset(0)
-                setSelectedDay(todayIndex)
-                setDate(currentIso)
+                setSelectedIso(todayIso)
               }}
             >
               Today
             </Button>
           </div>
 
-          <div className="px-5 py-5">
-            {/* Clean 7-day clickable strip — zero cramped columns */}
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-              {weekDayLabels.map((label, i) => {
-                const isToday = weekOffset === 0 && i === todayIndex
-                const isSelected = selectedDay === i
-                const daySessions = visible.filter((s) => s.day === label)
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={isSelected}
-                    aria-current={isToday ? 'date' : undefined}
-                    onClick={() => {
-                      setSelectedDay(i)
-                      setDate(isoOf(i))
-                    }}
-                    className={`flex cursor-pointer flex-col items-center rounded-control border px-2 py-2.5 transition-all duration-150 ${
-                      isSelected
-                        ? 'border-primary bg-primary text-on-primary shadow-[0_2px_8px_rgba(13,115,119,0.18)]'
-                        : isToday
-                          ? 'border-primary/40 bg-primary-soft/70 text-ink hover:border-primary'
-                          : 'border-line bg-surface-elevated text-ink hover:border-line-strong hover:bg-surface-soft'
+          <div className="mt-5 grid grid-cols-7 gap-2">
+            {weekDays.map((d) => {
+              const selected = d.iso === selectedIso
+              const count = sessions.filter((s) => s.dateIso === d.iso).length
+              return (
+                <button
+                  key={d.iso}
+                  type="button"
+                  onClick={() => setSelectedIso(d.iso)}
+                  className={`flex cursor-pointer flex-col items-center rounded-control border py-2.5 transition-all ${
+                    selected
+                      ? 'border-primary bg-primary text-on-primary shadow-[0_2px_10px_color-mix(in_srgb,var(--color-primary)_30%,transparent)]'
+                      : 'border-line bg-surface-elevated text-ink hover:border-line-strong hover:bg-surface-soft'
+                  }`}
+                >
+                  <span
+                    className={`num text-[10px] uppercase tracking-[0.06em] ${
+                      selected ? 'text-on-primary/85' : 'text-muted'
                     }`}
                   >
-                    <span
-                      className={`num text-[10.5px] uppercase tracking-[0.06em] ${
-                        isSelected ? 'text-on-primary/85' : isToday ? 'text-primary' : 'text-muted'
-                      }`}
-                    >
-                      {label}
-                    </span>
-                    <span
-                      className={`font-editorial mt-1 text-[22px] leading-none ${
-                        isSelected ? 'text-on-primary' : 'text-ink'
-                      }`}
-                    >
-                      {dayDate(i).getDate()}
-                    </span>
-                    <span className="mt-2 flex h-1.5 items-center gap-1" aria-hidden="true">
-                      {daySessions.slice(0, 4).map((s) => {
-                        const color = subjects.find((x) => x.short === s.subject)?.color ?? '#0D7377'
-                        return (
-                          <span
-                            key={s.id}
-                            className="h-1.5 w-1.5 rounded-full"
-                            style={{ backgroundColor: isSelected ? 'rgba(255,255,255,0.85)' : color }}
-                          />
-                        )
-                      })}
-                    </span>
+                    {d.day}
+                  </span>
+                  <span className="mt-0.5 text-[16px] font-semibold leading-tight">{d.dayNum}</span>
+                  <span className="mt-1 flex h-1.5 items-center gap-1" aria-hidden="true">
+                    {Array.from({ length: Math.min(3, count) }).map((_, i) => (
+                      <span
+                        key={i}
+                        className={`h-1.5 w-1.5 rounded-full ${selected ? 'bg-on-primary' : 'bg-primary'}`}
+                      />
+                    ))}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-4">
+            <div className="flex items-center gap-2">
+              <h2 className="font-editorial text-[21px] text-ink">{selectedDayMeta?.fullLabel}</h2>
+              {selectedDayMeta?.isToday ? <Pill tone="blue">Today</Pill> : null}
+            </div>
+            <p className="num text-[12px] text-muted">
+              {daySessions.length} task{daySessions.length === 1 ? '' : 's'} · {dayMinutes} min
+            </p>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            {loading ? (
+              <p className="py-8 text-center text-[13.5px] text-muted">Loading schedule…</p>
+            ) : daySessions.length === 0 ? (
+              <EmptyState
+                icon={<CalendarClock size={20} />}
+                title="Open execution window"
+                body={`No tasks scheduled for ${selectedDayMeta?.fullLabel}. Use “Schedule task” to add one.`}
+              />
+            ) : (
+              daySessions.map((s) => (
+                <div
+                  key={s._id}
+                  className="flex items-center gap-4 rounded-control border border-line bg-surface-elevated px-4 py-3.5 transition-colors hover:border-line-strong"
+                >
+                  <div className="w-16 shrink-0">
+                    <p className="num text-[13px] font-semibold text-ink">{s.start}</p>
+                    <p className="num text-[11px] text-muted">{s.minutes} min</p>
+                  </div>
+                  <span
+                    className="h-9 w-1 shrink-0 rounded-full"
+                    style={{ backgroundColor: categoryColor[s.subject] ?? 'var(--color-primary)' }}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14.5px] font-semibold text-ink">{s.title}</p>
+                    <p className="text-[12.5px] text-muted">{s.subject}</p>
+                  </div>
+                  <Pill tone="neutral">{s.subject}</Pill>
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(s)}
+                    aria-label={`Remove ${s.title}`}
+                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-danger-fill hover:text-danger"
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
                   </button>
-                )
-              })}
-            </div>
+                </div>
+              ))
+            )}
+          </div>
 
-            {/* Selected day full-width spacious agenda */}
-            <div className="mt-5 border-t border-line pt-5">
-              {(() => {
-                const activeLabel = weekDayLabels[selectedDay]
-                const daySessions = visible
-                  .filter((s) => s.day === activeLabel)
-                  .sort((a, b) => a.start.localeCompare(b.start))
-                const totalMins = daySessions.reduce((sum, s) => sum + s.minutes, 0)
-                const prettyDay = dayDate(selectedDay).toLocaleDateString('en-US', {
-                  weekday: 'long',
-                  month: 'short',
-                  day: 'numeric',
-                })
-
-                return (
-                  <>
-                    <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="font-editorial text-[21px] font-normal text-ink">
-                        {prettyDay}
-                        {weekOffset === 0 && selectedDay === todayIndex ? (
-                          <span className="num ml-2 rounded-full bg-primary-soft px-2.5 py-0.5 align-middle text-[10.5px] uppercase tracking-[0.06em] text-primary">
-                            Today
-                          </span>
-                        ) : null}
-                      </h3>
-                      <span className="num text-[12px] text-muted">
-                        {daySessions.length} {daySessions.length === 1 ? 'session' : 'sessions'} · {totalMins} min
-                      </span>
-                    </div>
-
-                    {daySessions.length === 0 ? (
-                      <div className="rounded-card border border-dashed border-line-strong bg-surface-soft/50 px-5 py-10 text-center">
-                        <p className="text-[14.5px] font-medium text-ink">Open study day</p>
-                        <p className="mt-1 text-[13px] text-muted">
-                          No sessions scheduled for {prettyDay}. Use “Plan a session” to add one.
-                        </p>
-                      </div>
-                    ) : (
-                      <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface-elevated">
-                        {daySessions.map((s) => {
-                          const subj = subjects.find((x) => x.short === s.subject)
-                          const color = subj?.color ?? '#0D7377'
-                          return (
-                            <li
-                              key={s.id}
-                              className="flex flex-wrap items-center gap-4 px-4.5 py-4 transition-colors hover:bg-surface-soft/70"
-                            >
-                              <div className="w-[70px] shrink-0">
-                                <span className="num block text-[14px] font-semibold text-ink">
-                                  {s.start}
-                                </span>
-                                <span className="num block text-[11.5px] text-muted">
-                                  {s.minutes} min
-                                </span>
-                              </div>
-                              <span
-                                className="h-9 w-1 shrink-0 rounded-full"
-                                style={{ backgroundColor: color }}
-                                aria-hidden="true"
-                              />
-                              <div className="min-w-[10rem] flex-1">
-                                <p className="text-[14.5px] font-semibold text-ink">{s.title}</p>
-                                <p className="mt-0.5 text-[12.5px] text-muted">
-                                  {subj?.name ?? s.subject}
-                                </p>
-                              </div>
-                              <Pill tone="neutral">{s.subject}</Pill>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    )}
-
-                    {/* Weekly subject breakdown strip */}
-                    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-                      <span className="num mr-1 text-[10.5px] uppercase tracking-[0.08em] text-muted">
-                        Week load
-                      </span>
-                      {subjects.map((sub) => {
-                        const mins = visible
-                          .filter((s) => s.subject === sub.short)
-                          .reduce((sum, s) => sum + s.minutes, 0)
-                        if (mins === 0) return null
-                        return (
-                          <span
-                            key={sub.id}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-elevated px-3 py-1 text-[12px] text-ink"
-                          >
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: sub.color }}
-                              aria-hidden="true"
-                            />
-                            <span className="font-medium">{sub.short}</span>
-                            <span className="num text-muted">
-                              {(mins / 60).toFixed(mins % 60 === 0 ? 0 : 1)}h
-                            </span>
-                          </span>
-                        )
-                      })}
-                    </div>
-                  </>
-                )
-              })()}
-            </div>
-
-            {weekOffset !== 0 ? (
-              <p className="mt-4 text-[13px] text-muted">
-                Viewing {rangeLabel} — click “Today” to return to the active exam week.
-              </p>
-            ) : null}
+          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+            <span className="num text-[10.5px] uppercase tracking-[0.08em] text-muted">
+              Week load
+            </span>
+            {weekLoad.length === 0 ? (
+              <span className="text-[12.5px] text-muted">0.0h scheduled this week</span>
+            ) : (
+              weekLoad.map((item) => (
+                <span
+                  key={item.name}
+                  className="num inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-elevated px-3 py-1 text-[11.5px] text-ink"
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: categoryColor[item.name] ?? 'var(--color-primary)' }}
+                    aria-hidden="true"
+                  />
+                  {item.name} {item.hours}h
+                </span>
+              ))
+            )}
           </div>
         </Card>
 
+        {/* ── Live Upcoming Deadlines from MongoDB ───────────── */}
         <Card className="flex flex-col">
-          <CardHeader title="Upcoming deadlines" subtitle="Prioritized by dependency order and due date" />
-          <ul className="divide-y divide-line border-t border-line">
-            {deadlines.map((d) => {
-              const map = stateMap[d.state] ?? stateMap.upcoming
-              return (
-                <li key={d.id} className="flex items-start gap-3 px-5 py-4">
-                  <GlyphPlate tone={map.tone} size={36}>
-                    <Flag size={16} />
+          <CardHeader
+            title="Upcoming deadlines"
+            subtitle="Prioritized by dependency order and due date"
+          />
+          <div className="flex-1 space-y-3 border-t border-line p-5">
+            {loading ? (
+              <p className="py-6 text-center text-[13.5px] text-muted">Loading deadlines…</p>
+            ) : deadlines.length === 0 ? (
+              <EmptyState
+                icon={<Flag size={18} />}
+                title="No upcoming deadlines"
+                body="Assign an objective from the Dashboard to populate prioritized deadlines here."
+              />
+            ) : (
+              deadlines.map((d) => (
+                <div
+                  key={d._id}
+                  className="flex items-start gap-3.5 rounded-control border border-line bg-surface-elevated p-4"
+                >
+                  <GlyphPlate tone={d.state === 'due' ? 'warning' : 'neutral'} size={36}>
+                    <Flag size={15} aria-hidden="true" />
                   </GlyphPlate>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <p className="text-[14.5px] font-semibold leading-snug text-ink">{d.title}</p>
-                      <StatusBadge status={map.badge} />
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[14px] font-semibold leading-snug text-ink">{d.title}</p>
+                      <StatusBadge status={d.state === 'due' ? 'pending' : 'queued'} />
                     </div>
-                    <p className="mt-1 text-[13px] text-muted">
-                      {d.subject} · <span className="num">{d.dueLabel}</span>
+                    <p className="num mt-1 text-[11.5px] text-muted">
+                      {d.subject} · {d.dueLabel}
                     </p>
-                    <div className="mt-2">
-                      <Pill tone={map.tone}>
-                        {d.state === 'due'
-                          ? `${d.daysLeft} days left`
-                          : `in ${d.daysLeft} days`}
+                    <div className="mt-2.5">
+                      <Pill tone={d.daysLeft <= 2 ? 'warning' : 'neutral'}>
+                        {d.daysLeft === 0 ? 'Due today' : `in ${d.daysLeft}d`}
                       </Pill>
                     </div>
                   </div>
-                </li>
-              )
-            })}
-          </ul>
-          <div className="mt-auto border-t border-line px-5 py-4">
-            <p className="text-[13px] text-muted">
-              Deadlines are read-only demo data — nothing is submitted from this screen.
-            </p>
+                </div>
+              ))
+            )}
           </div>
         </Card>
       </div>
-
-      {/* ── This week's focus ─────────────────────────────────── */}
-      <section aria-labelledby="focus-heading">
-        <h2 id="focus-heading" className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
-          This week’s focus
-        </h2>
-        <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          <Card className="p-5">
-            <StatBlock
-              label="Sessions planned"
-              value={visible.length}
-              sub={`${weekdayCount} weekday · ${weekendCount} weekend`}
-              icon={<CalendarDays size={18} />}
-              tone="blue"
-            />
-          </Card>
-          <Card className="p-5">
-            <StatBlock
-              label="Hours planned"
-              value={`${(totalMinutes / 60).toFixed(1)} h`}
-              sub={`${totalMinutes} minutes scheduled`}
-              icon={<Clock size={18} />}
-            />
-          </Card>
-          <Card className="p-5">
-            <StatBlock
-              label="Subjects covered"
-              value={coveredNames.length}
-              sub={coveredNames.join(', ') || 'No subjects yet'}
-              icon={<ListChecks size={18} />}
-            />
-          </Card>
-          <Card className="p-5">
-            <StatBlock
-              label="Days on track"
-              value={`${onTrack} / 7`}
-              sub={`days at or above ${goal.minutesPerDay} min`}
-              icon={<Target size={18} />}
-              tone="success"
-            />
-          </Card>
-        </div>
-      </section>
     </div>
   )
 }

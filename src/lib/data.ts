@@ -416,9 +416,9 @@ export const tutorThread = [
 ]
 
 export const tutorSuggestions = [
-  'Why is this O(n) with memoisation?',
-  'Give me 3 practice problems',
-  'Compare DP vs greedy',
+  'Plan a weekly research summary workflow',
+  'How does checkpoint recovery work?',
+  'Draft an incident mitigation checklist',
 ]
 
 /* ── Notifications ────────────────────────────────────────── */

@@ -244,7 +244,7 @@ export default function Landing() {
             <div className="nn-enter">
               <Eyebrow>
                 <span className="h-1.5 w-1.5 rounded-full bg-primary nn-pulse-soft" aria-hidden="true" />
-                PS09 · Plan · Execute · Recover
+                PS09 · Autonomous Agent · Local Workspace
               </Eyebrow>
 
               <h1 className="display mt-6 text-[clamp(2.35rem,5.2vw,4.6rem)] leading-[1.08] text-ink">
@@ -256,8 +256,8 @@ export default function Landing() {
               </h1>
 
               <p className="mt-6 max-w-[46ch] text-[clamp(1rem,1.35vw,1.14rem)] leading-[1.65] text-muted">
-                Arc turns high-level objectives into dependency-aware task graphs, runs workflows in the
-                background with persistent checkpoints, and requests human approval only when necessary.
+                Arc turns one plain-English objective into a validated task DAG, runs real tools in the
+                background with persistent checkpoints, and pauses at SHA-256 approval gates only when it matters.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -376,7 +376,7 @@ export default function Landing() {
                 })()}
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <Link to="/app/agent">
+                  <Link to="/app/runs">
                     <Button variant="dark" size="sm" className="h-10 px-5 text-[13.5px]">
                       Inspect Agent Center
                       <ArrowRight size={14} aria-hidden="true" />
@@ -507,6 +507,76 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* ── Real Execution Capabilities Strip ───────────────── */}
+        <section className="border-t border-line bg-surface-elevated/60 py-20">
+          <div className="mx-auto max-w-[1260px] px-6">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="num text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+                  Inside Arc.
+                </p>
+                <h2 className="font-editorial mt-2 text-[clamp(2rem,3.6vw,3rem)] font-normal leading-tight text-ink">
+                  Built for real execution, not static demos.
+                </h2>
+              </div>
+              <p className="max-w-[42ch] text-[14.5px] leading-relaxed text-muted">
+                Five focused hubs — <strong className="font-semibold text-ink">Home</strong>,{' '}
+                <strong className="font-semibold text-ink">Command</strong>,{' '}
+                <strong className="font-semibold text-ink">Runs</strong>,{' '}
+                <strong className="font-semibold text-ink">Approvals</strong>, and{' '}
+                <strong className="font-semibold text-ink">Files &amp; Reports</strong>.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  tag: 'Local Engine',
+                  title: 'Sandboxed workspace tools',
+                  body: 'Reads, writes, and organizes real artifacts inside backend/workspace/ with path-traversal protection and approval-gated deletes.',
+                  meta: '6 real tools',
+                },
+                {
+                  tag: 'Whiteboard',
+                  title: 'Live Python tracer',
+                  body: 'Step through real Python execution via sys.settrace with active line highlights, LIFO call stacks, and heap byte tracking.',
+                  meta: '0x1000 heap view',
+                },
+                {
+                  tag: 'Documents',
+                  title: 'Styled vector A4 PDFs',
+                  body: 'Turns long reports, biographies, and run summaries into clean editorial PDFs with Newsreader typography in one click.',
+                  meta: 'Instant export',
+                },
+                {
+                  tag: 'Craft',
+                  title: '6 ambient gradient themes',
+                  body: 'Teal, Cobalt, Sage, Indigo, Dusk, and Dune — smoothly drifting with full Light & Dark mode harmony and frosted surfaces.',
+                  meta: '60fps RGB drift',
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="flex flex-col rounded-card border border-line bg-surface p-5 shadow-card transition-colors duration-200 hover:border-primary/40"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="num rounded-full border border-primary/25 bg-primary-soft px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
+                      {item.tag}
+                    </span>
+                    <span className="num text-[10.5px] text-muted">{item.meta}</span>
+                  </div>
+                  <h3 className="mt-4 text-[17px] font-semibold leading-snug text-ink">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-[13.5px] leading-relaxed text-muted">
+                    {item.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* ── Theme-aware CTA band */}
         <section id="start" className="scroll-mt-20 border-t border-b border-navy-line bg-navy py-24 text-on-navy transition-colors duration-300">
           <div className="mx-auto max-w-[1220px] px-6 text-center">
@@ -560,7 +630,7 @@ export default function Landing() {
               <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5">
                 <span className="h-2 w-2 rounded-full bg-success nn-pulse-soft" aria-hidden="true" />
                 <span className="num text-[11px] uppercase tracking-[0.06em] text-muted">
-                  All Systems Operational · v1.0
+                  All Systems Operational · v1.2
                 </span>
               </div>
 
@@ -585,10 +655,10 @@ export default function Landing() {
               <h3 className="num text-[11px] uppercase tracking-[0.1em] text-muted">Product</h3>
               <ul className="mt-4 space-y-3">
                 {[
-                  { label: 'Task Scheduler', to: '/app/planner' },
-                  { label: 'Agent Center', to: '/app/agent' },
-                  { label: 'Agent Console', to: '/app/tutor' },
-                  { label: 'Evaluation Metrics', to: '/app/analytics' },
+                  { label: 'Task Scheduler', to: '/app/scheduler' },
+                  { label: 'Agent Center', to: '/app/runs' },
+                  { label: 'Arc Command', to: '/app/command' },
+                  { label: 'Evaluation Metrics', to: '/app/metrics' },
                 ].map((l) => (
                   <li key={l.label}>
                     <Link
@@ -612,9 +682,9 @@ export default function Landing() {
               <ul className="mt-4 space-y-3">
                 {[
                   { label: 'Dashboard', to: '/app' },
-                  { label: 'Analytics', to: '/app/analytics' },
-                  { label: 'Documents', to: '/app/documents' },
-                  { label: 'Reports', to: '/app/reports' },
+                  { label: 'Metrics', to: '/app/metrics' },
+                  { label: 'Sources', to: '/app/sources' },
+                  { label: 'Files & Reports', to: '/app/files' },
                 ].map((l) => (
                   <li key={l.label}>
                     <Link

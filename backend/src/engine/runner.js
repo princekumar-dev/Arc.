@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { Agent, Approval, Decision, Goal, Report, User } from '../models/index.js'
 import { computeActionHash } from './dag.js'
 import { callLlm, isLlmConfigured } from './llm.js'
+import { slugify, writeWorkspaceFile } from './tools.js'
 
 const TICK_MS = 4000
 const SENSITIVE_RE = /\b(send|email|publish|submit|notify|deploy|delete|release|approval)\b/i
@@ -198,11 +199,22 @@ async function tickUserGoals(user) {
           }
         }
         task.status = 'completed'
+        // Persist real output artifact directly inside the allowed local Arc workspace
+        let savedPath = ''
+        try {
+          const artifact = writeWorkspaceFile(
+            `${slugify(goal.title)}/${task.taskId}.md`,
+            `# ${task.taskId} — ${task.title}\n\n**Objective:** ${goal.title}\n**Checkpoint:** ${task.checkpoint}\n**Completed:** ${new Date().toISOString()}\n\n---\n\n${task.output || 'Step executed and verified by Arc background runner.'}\n`,
+          )
+          savedPath = artifact.path
+        } catch {
+          // ignore filesystem error so MongoDB state still finishes cleanly
+        }
         await Decision.create({
           userId: user._id,
           time: nowTimeLabel(),
           agent: 'Execution agent',
-          decision: `Completed "${task.title}" · checkpoint ${task.checkpoint}${task.output ? ' (AI output saved)' : ''}`,
+          decision: `Completed "${task.title}" · checkpoint ${task.checkpoint}${savedPath ? ` · saved workspace/${savedPath}` : ''}`,
           state: 'auto',
         })
       }

@@ -20,7 +20,6 @@ import {
   StatBlock,
   StatusBadge,
 } from '../../components/ui'
-import { agentTasks } from '../../lib/data'
 
 /* ── Types ─────────────────────────────────────────────────── */
 
@@ -205,9 +204,25 @@ export default function Approvals() {
   const [decided, setDecided] = useState<Record<string, Outcome | null>>({})
   const [liveApprovals, setLiveApprovals] = useState<PendingDecision[]>([])
   const [liveIds, setLiveIds] = useState<Set<string>>(new Set())
+  const [agentCounts, setAgentCounts] = useState({ running: 0, paused: 0, waiting: 0 })
+  const [autoAppliedCount, setAutoAppliedCount] = useState(0)
 
   useEffect(() => {
     const loadApprovals = () => {
+      arcApi.agents
+        .get()
+        .then((res) => {
+          const list = Array.isArray(res?.agents) ? res.agents : []
+          setAgentCounts({
+            running: list.filter((a) => a.state === 'running').length,
+            paused: list.filter((a) => a.state === 'paused').length,
+            waiting: list.filter((a) => a.state === 'waiting').length,
+          })
+          const decs = Array.isArray(res?.decisions) ? res.decisions : []
+          setAutoAppliedCount(decs.filter((d) => d.state === 'auto').length)
+        })
+        .catch(() => {})
+
       arcApi.approvals
         .get()
         .then((res) => {
@@ -264,12 +279,6 @@ export default function Approvals() {
   const pendingCount = shownDecisions.filter((d) => decided[d.id] == null).length
   const approvedToday = Object.values(decided).filter((v) => v === 'approved').length
 
-  const agentCounts = {
-    running: agentTasks.filter((a) => a.state === 'running').length,
-    paused: agentTasks.filter((a) => a.state === 'paused').length,
-    waiting: agentTasks.filter((a) => a.state === 'waiting').length,
-  }
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -277,7 +286,7 @@ export default function Approvals() {
         title="Approval Gates"
         description="Your agent pauses here before sensitive or irreversible actions. Review, approve, or adjust every proposal."
         action={
-          <Link to="/app/agent">
+          <Link to="/app/runs">
             <Button variant="secondary">
               Open agent center
               <ArrowRight size={16} aria-hidden="true" />
@@ -303,14 +312,18 @@ export default function Approvals() {
           <StatBlock
             label="Approved today"
             value={approvedToday}
-            sub="of 8 requested today"
+            sub={
+              shownDecisions.length > 0
+                ? `of ${shownDecisions.length} total`
+                : 'no approvals requested'
+            }
             icon={<CheckCircle2 size={17} />}
           />
         </Card>
         <Card className="p-5">
           <StatBlock
             label="Auto-applied"
-            value={12}
+            value={autoAppliedCount}
             sub="inside your autonomy tier"
             icon={<Zap size={17} />}
             tone="success"
@@ -319,8 +332,8 @@ export default function Approvals() {
         <Card className="p-5">
           <StatBlock
             label="Avg. response"
-            value="3m 40s"
-            sub="median · last 7 days"
+            value={approvedToday > 0 ? '< 1m' : '—'}
+            sub={approvedToday > 0 ? 'median · live session' : 'awaiting first review'}
             icon={<Clock size={17} />}
           />
         </Card>
@@ -394,11 +407,15 @@ export default function Approvals() {
       <Card>
         <CardHeader
           title="Pending decisions"
-          subtitle={`${pendingCount} of ${shownDecisions.length} waiting on you`}
+          subtitle={
+            pendingCount > 0
+              ? `${pendingCount} waiting on your review`
+              : 'All clear — nothing waiting'
+          }
           action={<Pill tone={pendingCount > 0 ? 'blue' : 'success'}>{pendingCount} open</Pill>}
         />
         <div className="divide-y divide-line border-t border-line">
-          {shownDecisions.length === 0 ? (
+          {shownDecisions.filter((d) => !decided[d.id]).length === 0 ? (
             <div className="px-5 py-10 text-center">
               <p className="text-[14.5px] font-medium text-ink">No approval gates pending</p>
               <p className="mt-1 text-[13px] text-muted">
@@ -406,20 +423,27 @@ export default function Approvals() {
               </p>
             </div>
           ) : (
-            shownDecisions.map((d) => (
-              <DecisionCard
-                key={d.id}
-                d={d}
-                onOutcome={(id, next) => {
-                  setDecided((prev) => ({ ...prev, [id]: next }))
-                  if (liveIds.has(id) && next) {
-                    void arcApi.approvals.decide(id, next).catch(() => {
-                      // ignore transient error
-                    })
-                  }
-                }}
-              />
-            ))
+            shownDecisions
+              .filter((d) => !decided[d.id])
+              .map((d) => (
+                <DecisionCard
+                  key={d.id}
+                  d={d}
+                  onOutcome={(id, next) => {
+                    setDecided((prev) => ({ ...prev, [id]: next }))
+                    if (liveIds.has(id) && next) {
+                      void arcApi.approvals.decide(id, next).catch(() => {
+                        // revert cleanly on failure
+                        setDecided((prev) => {
+                          const copy = { ...prev }
+                          delete copy[id]
+                          return copy
+                        })
+                      })
+                    }
+                  }}
+                />
+              ))
           )}
         </div>
       </Card>
@@ -428,8 +452,8 @@ export default function Approvals() {
       <Card>
         <CardHeader
           title="Recently decided"
-          subtitle="The last five proposals your agent brought to you"
-          action={<Pill tone="neutral">Dec 26 – Dec 28</Pill>}
+          subtitle="Proposals you approved or dismissed"
+          action={<Pill tone="neutral">{shownDecisions.filter((d) => decided[d.id]).length} decided</Pill>}
         />
         <div className="overflow-x-auto border-t border-line">
           <table className="w-full min-w-[640px] text-left">
@@ -451,20 +475,41 @@ export default function Approvals() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {recentDecisions.map((r) => (
-                <tr key={r.id} className="transition-colors hover:bg-surface-soft">
-                  <td className="num whitespace-nowrap px-5 py-3.5 text-[13px] text-muted">
-                    {r.time}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-3.5 text-[13.5px] font-medium text-ink">
-                    {r.agent}
-                  </td>
-                  <td className="px-5 py-3.5 text-[14px] text-ink">{r.decision}</td>
-                  <td className="whitespace-nowrap px-5 py-3.5">
-                    <Pill tone={outcomeTone[r.outcome] ?? 'neutral'}>{r.outcome}</Pill>
-                  </td>
-                </tr>
-              ))}
+              {(() => {
+                const decidedRows = shownDecisions
+                  .filter((d) => decided[d.id])
+                  .map((d) => ({
+                    id: d.id,
+                    time: d.time,
+                    agent: d.agent,
+                    decision: d.title,
+                    outcome: decided[d.id] as string,
+                  }))
+                const rows = decidedRows.length > 0 ? decidedRows : recentDecisions
+                if (rows.length === 0) {
+                  return (
+                    <tr>
+                      <td colSpan={4} className="px-5 py-8 text-center text-[13px] text-muted">
+                        No decisions recorded yet.
+                      </td>
+                    </tr>
+                  )
+                }
+                return rows.map((r) => (
+                  <tr key={r.id} className="transition-colors hover:bg-surface-soft">
+                    <td className="num whitespace-nowrap px-5 py-3.5 text-[13px] text-muted">
+                      {r.time}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-[13.5px] font-medium text-ink">
+                      {r.agent}
+                    </td>
+                    <td className="px-5 py-3.5 text-[14px] text-ink">{r.decision}</td>
+                    <td className="whitespace-nowrap px-5 py-3.5">
+                      <Pill tone={outcomeTone[r.outcome] ?? 'neutral'}>{r.outcome}</Pill>
+                    </td>
+                  </tr>
+                ))
+              })()}
             </tbody>
           </table>
         </div>

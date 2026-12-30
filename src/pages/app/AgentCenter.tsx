@@ -87,8 +87,8 @@ export default function AgentCenter() {
     }>
   >([])
   const [liveConnected, setLiveConnected] = useState(false)
-  const [checkpoint, setCheckpoint] = useState(agentStatus.checkpoint)
-  const [retriesUsed, setRetriesUsed] = useState(agentStatus.retriesUsed)
+  const [checkpoint, setCheckpoint] = useState('none')
+  const [retriesUsed, setRetriesUsed] = useState(0)
   const [recoveryPhase, setRecoveryPhase] = useState<RecoveryPhase>('idle')
 
   const [calloutState, setCalloutState] = useState<'pending' | 'approved' | 'dismissed'>('pending')
@@ -111,15 +111,18 @@ export default function AgentCenter() {
               tasks: a.tasks,
             })),
           )
-          setDecisions(
-            res.decisions.map((d) => ({
-              id: d._id,
-              time: d.time,
-              agent: d.agent,
-              decision: d.decision,
-              state: d.state,
-            })),
-          )
+          const mappedDecisions: DecisionRow[] = res.decisions.map((d) => ({
+            id: d._id,
+            time: d.time,
+            agent: d.agent,
+            decision: d.decision,
+            state: d.state,
+          }))
+          setDecisions(mappedDecisions)
+          const ckptMatch = mappedDecisions
+            .map((d) => d.decision.match(/CKPT_[A-Z0-9]+/i)?.[0])
+            .find(Boolean)
+          if (ckptMatch) setCheckpoint(ckptMatch)
           setLiveApprovals(res.pendingApprovals || [])
         })
         .catch(() => {
@@ -502,7 +505,11 @@ export default function AgentCenter() {
       <Card>
         <CardHeader
           title="Decision log"
-          subtitle={`Worker ${agentStatus.state.toLowerCase()} · uptime ${agentStatus.since} · checkpoint ${checkpoint}`}
+          subtitle={
+            liveConnected
+              ? `Live runner polling every 5s · ${decisions.length} logged · checkpoint ${checkpoint}`
+              : 'Connecting to background runner…'
+          }
         />
         <div className="overflow-x-auto border-t border-line">
           <table className="w-full min-w-[720px] text-left">

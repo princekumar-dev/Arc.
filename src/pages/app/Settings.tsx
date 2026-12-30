@@ -3,8 +3,13 @@ import {
   Bell,
   Bot,
   Database,
+  FolderOpen,
+  Lock,
   Palette,
+  RefreshCw,
+  ShieldCheck,
   Shuffle,
+  Trash2,
   User,
   Workflow,
 } from 'lucide-react'
@@ -41,6 +46,7 @@ const sections = [
   { id: 'account', label: 'Account', icon: User },
   { id: 'learning', label: 'Workflows', icon: Workflow },
   { id: 'agent', label: 'Agent', icon: Bot },
+  { id: 'privacy', label: 'Privacy & Files', icon: ShieldCheck },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'data', label: 'Data', icon: Database },
@@ -149,6 +155,126 @@ export default function Settings() {
     }
   })
   const [saving, setSaving] = useState(false)
+  const [dataStats, setDataStats] = useState<{
+    goals: number
+    threads: number
+    reports: number
+    approvals: number
+    decisions: number
+    documents: number
+  } | null>(null)
+  const [clearingScope, setClearingScope] = useState<string | null>(null)
+  const [confirmClearAll, setConfirmClearAll] = useState(false)
+
+  function refreshDataStats() {
+    arcApi.settings
+      .dataStats()
+      .then((res) => setDataStats(res))
+      .catch(() => {})
+  }
+
+  useEffect(() => {
+    refreshDataStats()
+  }, [])
+
+  async function handleClearData(
+    scope: 'chats' | 'goals' | 'reports' | 'approvals' | 'sources' | 'all',
+    label: string,
+  ) {
+    setClearingScope(scope)
+    try {
+      await arcApi.settings.clearData(scope)
+      setConfirmClearAll(false)
+      refreshDataStats()
+      toast.success({
+        title: `${label} cleared`,
+        message: 'Removed cleanly from your MongoDB Atlas workspace.',
+      })
+    } catch (err) {
+      toast.error({
+        title: 'Clear failed',
+        message: err instanceof Error ? err.message : 'Could not clear workspace data.',
+      })
+    } finally {
+      setClearingScope(null)
+    }
+  }
+  const [privacyBusy, setPrivacyBusy] = useState(false)
+  const [localAccess, setLocalAccess] = useState<{
+    status: 'unset' | 'granted' | 'denied'
+    autoLearn: boolean
+    folders: {
+      downloads: boolean
+      documents: boolean
+      desktop: boolean
+      pictures: boolean
+      videos: boolean
+      music: boolean
+    }
+    consentAt: string | null
+    lastLearnedAt: string | null
+    learnedSummary: string
+    learnedCount: number
+  }>({
+    status: 'unset',
+    autoLearn: true,
+    folders: {
+      downloads: true,
+      documents: true,
+      desktop: false,
+      pictures: false,
+      videos: false,
+      music: false,
+    },
+    consentAt: null,
+    lastLearnedAt: null,
+    learnedSummary: '',
+    learnedCount: 0,
+  })
+
+  useEffect(() => {
+    arcApi.arcTools
+      .privacy()
+      .then((res) => {
+        if (res?.localAccess) setLocalAccess(res.localAccess)
+      })
+      .catch(() => {})
+  }, [])
+
+  async function savePrivacy(patch: {
+    status?: 'unset' | 'granted' | 'denied'
+    autoLearn?: boolean
+    folders?: Partial<{
+      downloads: boolean
+      documents: boolean
+      desktop: boolean
+      pictures: boolean
+      videos: boolean
+      music: boolean
+    }>
+  }) {
+    setPrivacyBusy(true)
+    try {
+      const res = await arcApi.arcTools.updatePrivacy(patch)
+      if (res?.localAccess) setLocalAccess(res.localAccess)
+      toast.success({
+        title: 'Privacy updated',
+        message:
+          patch.status === 'granted'
+            ? 'Local folder access granted and indexed.'
+            : patch.status === 'denied'
+              ? 'Laptop folder access revoked — learned index cleared.'
+              : 'Your local file preferences were saved.',
+      })
+    } catch (err) {
+      toast.error({
+        title: 'Update failed',
+        message: err instanceof Error ? err.message : 'Could not update privacy settings.',
+      })
+    } finally {
+      setPrivacyBusy(false)
+    }
+  }
 
   useEffect(() => {
     arcApi.settings
@@ -1362,35 +1488,318 @@ export default function Settings() {
             </Card>
           ) : null}
 
+          {active === 'privacy' ? (
+            <Card>
+              <CardHeader
+                title="Local Files & Privacy"
+                subtitle="Control whether Arc may read and learn from your laptop folders"
+                action={
+                  <Pill
+                    tone={
+                      localAccess.status === 'granted'
+                        ? 'success'
+                        : localAccess.status === 'denied'
+                          ? 'neutral'
+                          : 'warning'
+                    }
+                  >
+                    {localAccess.status === 'granted'
+                      ? 'Allowed'
+                      : localAccess.status === 'denied'
+                        ? 'Workspace only'
+                        : 'Needs decision'}
+                  </Pill>
+                }
+              />
+              <div className="divide-y divide-line border-t border-line px-5">
+                <Toggle
+                  label="Allow Arc to learn from laptop files"
+                  hint="Grants read-only access to the folders selected below so Arc can answer questions using your real files. Revoking clears the learned index immediately."
+                  checked={localAccess.status === 'granted'}
+                  onChange={(next) =>
+                    void savePrivacy({ status: next ? 'granted' : 'denied' })
+                  }
+                />
+
+                <Toggle
+                  label="Auto-learn context from allowed folders"
+                  hint="Automatically keeps a compact index of filenames, folders, and short text snippets from allowed directories."
+                  checked={localAccess.autoLearn}
+                  onChange={(next) => void savePrivacy({ autoLearn: next })}
+                />
+
+                <div className="py-4">
+                  <p className="text-[14.5px] font-medium text-ink">Allowed folders</p>
+                  <p className="mt-1 text-[13px] text-muted">
+                    Arc Workspace (<code>backend/workspace/</code>) is always enabled. Choose which
+                    personal laptop folders Arc may read:
+                  </p>
+                  <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+                    {(
+                      [
+                        { key: 'downloads', label: 'Downloads', hint: 'PDFs, notes, zips & docs' },
+                        { key: 'documents', label: 'Documents', hint: 'Saved docs & reports' },
+                        { key: 'desktop', label: 'Desktop', hint: 'Quick workspace files' },
+                        { key: 'pictures', label: 'Pictures', hint: 'Screenshots & images' },
+                        { key: 'videos', label: 'Videos', hint: 'Recordings & clips' },
+                        { key: 'music', label: 'Music', hint: 'Audio files' },
+                      ] as const
+                    ).map((f) => {
+                      const on = localAccess.folders[f.key]
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          disabled={privacyBusy}
+                          onClick={() =>
+                            void savePrivacy({
+                              folders: { [f.key]: !on },
+                            })
+                          }
+                          className={`flex cursor-pointer items-start gap-2.5 rounded-control border p-3 text-left transition-colors ${
+                            on
+                              ? 'border-primary/40 bg-primary-soft/60 text-ink'
+                              : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink'
+                          }`}
+                        >
+                          <FolderOpen
+                            size={15}
+                            className={`mt-0.5 shrink-0 ${on ? 'text-primary' : 'text-muted'}`}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold">
+                              {f.label} {on ? '· On' : '· Off'}
+                            </p>
+                            <p className="mt-0.5 text-[11.5px] text-muted">{f.hint}</p>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="py-4">
+                  <div className="rounded-control border border-line bg-surface-soft/60 p-3.5 text-[12.5px] text-muted">
+                    <p className="flex items-center gap-1.5 font-semibold text-ink">
+                      <Lock size={13.5} className="text-primary" aria-hidden="true" />
+                      Built-in privacy guardrails
+                    </p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                      <li><code>.env</code>, SSH private keys (<code>id_rsa</code>, <code>id_ed25519</code>), and <code>.pem</code> files are permanently blocked.</li>
+                      <li><code>node_modules</code>, <code>.git</code>, and system directories are always skipped.</li>
+                      <li>File deletions always pause at a SHA-256 <strong>Approval Gate</strong> before running.</li>
+                    </ul>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-[12.5px] text-muted">
+                      <span className="num font-semibold text-ink">
+                        {localAccess.learnedCount}
+                      </span>{' '}
+                      items indexed
+                      {localAccess.lastLearnedAt
+                        ? ` · updated ${new Date(localAccess.lastLearnedAt).toLocaleString()}`
+                        : ' · not scanned yet'}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        disabled={privacyBusy || localAccess.status !== 'granted'}
+                        onClick={() => {
+                          setPrivacyBusy(true)
+                          arcApi.arcTools
+                            .learnFiles()
+                            .then((res) => {
+                              setLocalAccess((prev) => ({
+                                ...prev,
+                                learnedCount: res.learnedCount,
+                                learnedSummary: res.learnedSummary,
+                                lastLearnedAt: res.lastLearnedAt,
+                              }))
+                              toast.success({
+                                title: 'Scan complete',
+                                message: `Arc learned ${res.learnedCount} items from your allowed folders.`,
+                              })
+                            })
+                            .catch((err) => {
+                              toast.error({
+                                title: 'Scan failed',
+                                message: err instanceof Error ? err.message : 'Permission required.',
+                              })
+                            })
+                            .finally(() => setPrivacyBusy(false))
+                        }}
+                      >
+                        <RefreshCw size={13} className={privacyBusy ? 'animate-spin' : ''} aria-hidden="true" />
+                        Scan &amp; learn now
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={privacyBusy || localAccess.learnedCount === 0}
+                        onClick={() => {
+                          setPrivacyBusy(true)
+                          arcApi.arcTools
+                            .clearLearned()
+                            .then(() => {
+                              setLocalAccess((prev) => ({
+                                ...prev,
+                                learnedCount: 0,
+                                learnedSummary: '',
+                                lastLearnedAt: null,
+                              }))
+                              toast.info({
+                                title: 'Index cleared',
+                                message: 'All learned local file context was removed.',
+                              })
+                            })
+                            .finally(() => setPrivacyBusy(false))
+                        }}
+                      >
+                        <Trash2 size={13} aria-hidden="true" />
+                        Clear index
+                      </Button>
+                      {localAccess.status === 'granted' ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={privacyBusy}
+                          onClick={() => void savePrivacy({ status: 'denied' })}
+                        >
+                          Revoke access
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ) : null}
+
           {active === 'data' ? (
             <Card>
-              <CardHeader title="Data & Appearance" subtitle="Workspace persistence and local display preferences" />
-              <div className="space-y-4 border-t border-line p-5">
-                <p className="max-w-[70ch] text-[14px] leading-relaxed text-muted">
-                  Account, objectives, execution state, approvals, and reports are stored in your MongoDB Atlas
-                  workspace. Local theme and display tuning preferences are saved in this browser.
-                </p>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      chooseRadius('rounded')
-                      chooseSurface('glass')
-                      chooseFontScale('standard')
-                      chooseDensity('comfortable')
-                      chooseBackdrop('aura')
-                      chooseBorderContrast('subtle')
-                      toggleAmbient(false)
-                      setResetNote(true)
-                      toast.info({
-                        title: 'Appearance reset',
-                        message: 'Display tuning restored to defaults.',
-                      })
-                    }}
-                  >
-                    Reset display tuning
+              <CardHeader
+                title="Data & Reset"
+                subtitle="Inspect live MongoDB Atlas counts, clear specific data, or reset your workspace cleanly"
+                action={
+                  <Button size="sm" variant="outline" onClick={refreshDataStats}>
+                    <RefreshCw size={13} aria-hidden="true" />
+                    Refresh counts
                   </Button>
-                  {resetNote ? <Pill tone="success">Defaults restored</Pill> : null}
+                }
+              />
+              <div className="divide-y divide-line border-t border-line">
+                {/* Per-collection live counts + clear controls */}
+                <div className="p-5">
+                  <p className="num mb-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    Live workspace data (MongoDB Atlas)
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {(
+                      [
+                        { scope: 'goals', label: 'Objectives & DAG runs', count: dataStats?.goals ?? 0 },
+                        { scope: 'chats', label: 'Command chat threads', count: dataStats?.threads ?? 0 },
+                        { scope: 'reports', label: 'Completion reports', count: dataStats?.reports ?? 0 },
+                        {
+                          scope: 'approvals',
+                          label: 'Approvals & decision logs',
+                          count: (dataStats?.approvals ?? 0) + (dataStats?.decisions ?? 0),
+                        },
+                        { scope: 'sources', label: 'Uploaded sources', count: dataStats?.documents ?? 0 },
+                      ] as const
+                    ).map((item) => (
+                      <div
+                        key={item.scope}
+                        className="flex items-center justify-between gap-3 rounded-control border border-line bg-surface px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-medium text-ink">{item.label}</p>
+                          <p className="num text-[11.5px] text-muted">{item.count} saved</p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={clearingScope !== null || item.count === 0}
+                          onClick={() => void handleClearData(item.scope, item.label)}
+                          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-line px-3 text-[11.5px] font-medium text-muted transition-colors hover:border-danger/40 hover:bg-danger-fill hover:text-danger disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          <Trash2 size={12} aria-hidden="true" />
+                          {clearingScope === item.scope ? 'Clearing…' : 'Clear'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Clear all workspace data (guarded) */}
+                <div className="p-5">
+                  <p className="text-[14px] font-semibold text-ink">Clear all workspace data</p>
+                  <p className="mt-1 max-w-[65ch] text-[13px] text-muted">
+                    Removes all objectives, chat history, completion reports, approval logs, and
+                    uploaded sources for your account. Your login, theme, and privacy choices stay intact.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                    {!confirmClearAll ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={clearingScope !== null}
+                        onClick={() => setConfirmClearAll(true)}
+                      >
+                        <Trash2 size={13.5} aria-hidden="true" />
+                        Clear all data…
+                      </Button>
+                    ) : (
+                      <>
+                        <span className="text-[12.5px] font-medium text-danger">
+                          Confirm permanent wipe?
+                        </span>
+                        <Button
+                          size="sm"
+                          disabled={clearingScope !== null}
+                          onClick={() => void handleClearData('all', 'All workspace data')}
+                        >
+                          {clearingScope === 'all' ? 'Clearing…' : 'Yes, clear everything'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={clearingScope !== null}
+                          onClick={() => setConfirmClearAll(false)}
+                        >
+                          Cancel
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Display tuning reset */}
+                <div className="space-y-3 p-5">
+                  <p className="text-[14px] font-semibold text-ink">Display preferences</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        chooseRadius('rounded')
+                        chooseSurface('glass')
+                        chooseFontScale('standard')
+                        chooseDensity('comfortable')
+                        chooseBackdrop('aura')
+                        chooseBorderContrast('subtle')
+                        toggleAmbient(false)
+                        setResetNote(true)
+                        toast.info({
+                          title: 'Appearance reset',
+                          message: 'Display tuning restored to defaults.',
+                        })
+                      }}
+                    >
+                      Reset display tuning
+                    </Button>
+                    {resetNote ? <Pill tone="success">Defaults restored</Pill> : null}
+                  </div>
                 </div>
               </div>
             </Card>

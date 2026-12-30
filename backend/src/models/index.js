@@ -38,6 +38,22 @@ const userSchema = new Schema(
       density: { type: String, enum: ['comfortable', 'compact'], default: 'comfortable' },
       fluidMotion: { type: Boolean, default: true },
     },
+    localAccess: {
+      status: { type: String, enum: ['unset', 'granted', 'denied'], default: 'unset' },
+      autoLearn: { type: Boolean, default: true },
+      folders: {
+        downloads: { type: Boolean, default: true },
+        documents: { type: Boolean, default: true },
+        desktop: { type: Boolean, default: false },
+        pictures: { type: Boolean, default: false },
+        videos: { type: Boolean, default: false },
+        music: { type: Boolean, default: false },
+      },
+      consentAt: { type: Date, default: null },
+      lastLearnedAt: { type: Date, default: null },
+      learnedSummary: { type: String, default: '' },
+      learnedCount: { type: Number, default: 0 },
+    },
   },
   { timestamps: true },
 )
@@ -224,6 +240,7 @@ const tutorMessageSchema = new Schema(
     time: { type: String, required: true },
     code: { type: String, default: null },
     savedToNotes: { type: Boolean, default: false },
+    grounding: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: true },
 )
@@ -232,7 +249,7 @@ const tutorThreadSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     title: { type: String, required: true },
-    subject: { type: String, default: 'DSA' },
+    subject: { type: String, default: 'General' },
     group: { type: String, enum: ['Today', 'Previous 7 days'], default: 'Today' },
     messages: { type: [tutorMessageSchema], default: [] },
   },

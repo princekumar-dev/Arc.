@@ -106,15 +106,9 @@ router.post('/planner/goals/validate-dag', (req, res) => {
 })
 
 /**
- * Domain-agnostic objective -> validated DAG decomposer.
- * Uses keyword intent detection so both "weekly research summary" and
- * "exam prep" produce accurate, dependency-aware task graphs.
+ * Real AI-powered objective -> validated DAG decomposer (with domain-aware fallback).
  */
-function decomposeObjective(title = '', description = '', schedule = 'now') {
-  const hay = `${title} ${description}`.toLowerCase()
-  const isResearch = hay.includes('research') || hay.includes('paper') || hay.includes('summary') || hay.includes('digest')
-  const isExam = hay.includes('exam') || hay.includes('quiz') || hay.includes('dsa') || hay.includes('study') || hay.includes('notes')
-
+async function decomposeObjectiveWithLLM(title = '', description = '', schedule = 'now') {
   const schedLabel =
     schedule === 'weekly'
       ? 'Weekly · Mon 09:00'
@@ -124,32 +118,121 @@ function decomposeObjective(title = '', description = '', schedule = 'now') {
           ? 'Scheduled · Tomorrow'
           : 'Queued now'
 
+  const apiKey = process.env.LLM_API_KEY?.trim()
+  if (apiKey) {
+    const baseUrl = (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '')
+    const model = process.env.LLM_MODEL?.trim() || 'openai/gpt-4o-mini'
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 11000)
+    try {
+      const resp = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 550,
+          temperature: 0.3,
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You are an autonomous task DAG planner. Break the user\'s exact objective into 4 to 6 specific, domain-accurate executable tasks with dependencies. Respond ONLY with a valid JSON array matching: [{"taskId":"t1","title":"Short specific action (4-8 words)","dependsOn":[],"durationMin":8,"type":"monitoring|research|analysis|validation|report|approval"}]. If the objective sends an email, publishes, or takes an irreversible external action, make the final task type "approval" with title starting "Approval gate: ". No markdown fences or prose.',
+            },
+            { role: 'user', content: `${title}\n${description}`.trim() },
+          ],
+        }),
+      })
+      if (resp.ok) {
+        const data = await resp.json()
+        const raw = data?.choices?.[0]?.message?.content || ''
+        const match = raw.match(/\[[\s\S]*\]/)
+        if (match) {
+          const parsed = JSON.parse(match[0])
+          if (Array.isArray(parsed) && parsed.length >= 2) {
+            const cleaned = parsed.slice(0, 6).map((t, idx) => {
+              const id = String(t.taskId || `t${idx + 1}`).trim()
+              const deps = Array.isArray(t.dependsOn)
+                ? t.dependsOn.map((d) => String(d).trim()).filter(Boolean)
+                : idx > 0
+                  ? [`t${idx}`]
+                  : []
+              const rawType = String(t.type || 'reading').toLowerCase()
+              const isApproval = rawType === 'approval' || /approval gate/i.test(String(t.title || ''))
+              return {
+                taskId: id,
+                title: String(t.title || `Execute stage ${idx + 1}`).slice(0, 64),
+                status: idx === 0 ? 'queued' : 'pending',
+                progress: 0,
+                durationMin: Math.max(2, Math.min(60, Number(t.durationMin) || 8)),
+                dependsOn: deps,
+                dueLabel:
+                  idx === 0
+                    ? schedLabel
+                    : isApproval
+                      ? 'Needs approval'
+                      : `After ${deps[0] || `t${idx}`}`,
+                type: rawType === 'report' ? 'report' : isApproval ? 'writing' : 'practice',
+              }
+            })
+            if (validateTaskDAG(cleaned).valid) {
+              return cleaned
+            }
+          }
+        }
+      }
+    } catch {
+      // fall through to smart keyword fallback
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  // Domain-aware fallback (never hijacks monitoring/ops with research papers!)
+  const hay = `${title} ${description}`.toLowerCase()
+  const isOps = /(latency|log|monitor|timeout|incident|alert|error|retry|checkpoint|api|server|worker|uptime|metric)/.test(hay)
+  const isResearch = /(research|paper|arxiv|literature|citation|reading)/.test(hay)
+  const needsEmailApproval = /(email|send|publish|deploy|delete|notify|slack)/.test(hay)
+
+  if (isOps) {
+    const tasks = [
+      { taskId: 't1', title: 'Ingest API latency logs & error traces', status: 'queued', progress: 0, durationMin: 8, dependsOn: [], dueLabel: schedLabel, type: 'reading' },
+      { taskId: 't2', title: 'Detect recurring timeout & failure spikes', status: 'pending', progress: 0, durationMin: 10, dependsOn: ['t1'], dueLabel: 'After t1', type: 'practice' },
+      { taskId: 't3', title: 'Save checkpoint & validate root-cause accuracy', status: 'pending', progress: 0, durationMin: 10, dependsOn: ['t2'], dueLabel: 'After t2', type: 'writing' },
+      { taskId: 't4', title: 'Generate weekly incident summary report', status: 'pending', progress: 0, durationMin: 6, dependsOn: ['t3'], dueLabel: 'After t3', type: 'report' },
+    ]
+    if (needsEmailApproval) {
+      tasks.push({ taskId: 't5', title: 'Approval gate: send incident summary email', status: 'pending', progress: 0, durationMin: 2, dependsOn: ['t4'], dueLabel: 'Needs approval', type: 'writing' })
+    }
+    return tasks
+  }
+
   if (isResearch) {
-    return [
-      { taskId: 't1', title: 'Collect latest papers & sources', status: 'running', progress: 45, durationMin: 8, dependsOn: [], dueLabel: schedLabel, type: 'reading', checkpoint: 'ckpt_r101' },
-      { taskId: 't2', title: 'Evaluate relevance & rank findings', status: 'queued', progress: 0, durationMin: 10, dependsOn: ['t1'], dueLabel: 'After t1', type: 'practice' },
+    const tasks = [
+      { taskId: 't1', title: 'Collect latest papers & sources', status: 'queued', progress: 0, durationMin: 8, dependsOn: [], dueLabel: schedLabel, type: 'reading' },
+      { taskId: 't2', title: 'Evaluate relevance & rank findings', status: 'pending', progress: 0, durationMin: 10, dependsOn: ['t1'], dueLabel: 'After t1', type: 'practice' },
       { taskId: 't3', title: 'Synthesize key findings summary', status: 'pending', progress: 0, durationMin: 14, dependsOn: ['t2'], dueLabel: 'After t2', type: 'writing' },
-      { taskId: 't4', title: 'Generate PDF completion report', status: 'pending', progress: 0, durationMin: 6, dependsOn: ['t3'], dueLabel: 'After t3', type: 'report' },
-      { taskId: 't5', title: 'Approval gate: send digest email', status: 'pending', progress: 0, durationMin: 2, dependsOn: ['t4'], dueLabel: 'Needs approval', type: 'writing' },
+      { taskId: 't4', title: 'Generate completion report', status: 'pending', progress: 0, durationMin: 6, dependsOn: ['t3'], dueLabel: 'After t3', type: 'report' },
     ]
+    if (needsEmailApproval) {
+      tasks.push({ taskId: 't5', title: 'Approval gate: send digest email', status: 'pending', progress: 0, durationMin: 2, dependsOn: ['t4'], dueLabel: 'Needs approval', type: 'writing' })
+    }
+    return tasks
   }
 
-  if (isExam) {
-    return [
-      { taskId: 't1', title: `Extract syllabus topics from notes`, status: 'completed', progress: 100, durationMin: 10, dependsOn: [], dueLabel: 'Done', type: 'reading', checkpoint: 'ckpt_e101' },
-      { taskId: 't2', title: 'Run baseline diagnostic quiz', status: 'running', progress: 52, durationMin: 12, dependsOn: ['t1'], dueLabel: schedLabel, type: 'quiz', checkpoint: 'ckpt_e102' },
-      { taskId: 't3', title: 'Draft focused revision notes', status: 'queued', progress: 0, durationMin: 18, dependsOn: ['t2'], dueLabel: 'After t2', type: 'writing' },
-      { taskId: 't4', title: 'Adaptive practice on weak topics', status: 'pending', progress: 0, durationMin: 22, dependsOn: ['t3'], dueLabel: 'After t3', type: 'practice' },
-      { taskId: 't5', title: 'Generate exam readiness report', status: 'pending', progress: 0, durationMin: 5, dependsOn: ['t4'], dueLabel: 'After t4', type: 'report' },
-    ]
-  }
-
-  return [
-    { taskId: 't1', title: `Analyze scope: ${title.trim().slice(0, 32)}`, status: 'completed', progress: 100, durationMin: 6, dependsOn: [], dueLabel: 'Done', type: 'reading', checkpoint: 'ckpt_g101' },
-    { taskId: 't2', title: 'Execute core workflow tasks', status: 'running', progress: 35, durationMin: 16, dependsOn: ['t1'], dueLabel: schedLabel, type: 'practice', checkpoint: 'ckpt_g102' },
-    { taskId: 't3', title: 'Verify outputs & save checkpoint', status: 'queued', progress: 0, durationMin: 8, dependsOn: ['t2'], dueLabel: 'After t2', type: 'writing' },
+  const tasks = [
+    { taskId: 't1', title: `Analyze scope: ${title.trim().slice(0, 32)}`, status: 'queued', progress: 0, durationMin: 6, dependsOn: [], dueLabel: schedLabel, type: 'reading' },
+    { taskId: 't2', title: 'Execute core workflow tasks', status: 'pending', progress: 0, durationMin: 14, dependsOn: ['t1'], dueLabel: 'After t1', type: 'practice' },
+    { taskId: 't3', title: 'Verify outputs & save checkpoint', status: 'pending', progress: 0, durationMin: 8, dependsOn: ['t2'], dueLabel: 'After t2', type: 'writing' },
     { taskId: 't4', title: 'Produce final completion report', status: 'pending', progress: 0, durationMin: 5, dependsOn: ['t3'], dueLabel: 'After t3', type: 'report' },
   ]
+  if (needsEmailApproval) {
+    tasks.push({ taskId: 't5', title: 'Approval gate: execute external action', status: 'pending', progress: 0, durationMin: 2, dependsOn: ['t4'], dueLabel: 'Needs approval', type: 'writing' })
+  }
+  return tasks
 }
 
 router.post('/planner/goals', async (req, res, next) => {
@@ -167,7 +250,7 @@ router.post('/planner/goals', async (req, res, next) => {
     const planTasks =
       Array.isArray(tasks) && tasks.length > 0
         ? tasks
-        : decomposeObjective(title, description, schedule)
+        : await decomposeObjectiveWithLLM(title, description, schedule)
 
     const dagCheck = validateTaskDAG(planTasks)
     if (!dagCheck.valid) {
